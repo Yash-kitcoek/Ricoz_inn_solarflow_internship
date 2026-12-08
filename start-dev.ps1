@@ -35,7 +35,7 @@ if (-not (Test-Path "frontend/node_modules")) {
 # Check if database is seeded
 Write-Host "4️⃣  Checking database..." -ForegroundColor Yellow
 Push-Location backend
-$checkDb = node -e "import('./src/config/db.js').then(m => m.connectDb()).then(() => import('./src/models/User.js')).then(m => m.default.countDocuments()).then(c => console.log(c)).catch(() => console.log('0'))" 2>$null
+$checkDb = node -e "import('./src/config/db.js').then(m => m.connectDb()).then(() => import('./src/models/User.js')).then(m => m.default.countDocuments()).then(async c => { console.log(c); await (await import('mongoose')).default.disconnect() }).catch(() => console.log('0'))" 2>$null
 Pop-Location
 
 if ($checkDb -eq "0" -or -not $checkDb) {
@@ -62,7 +62,4 @@ Write-Host "   Opening new terminal for frontend (http://localhost:3000)`n" -For
 Start-Process pwsh -ArgumentList "-NoExit", "-Command", "cd frontend; Write-Host '🎨 Frontend Server' -ForegroundColor Cyan; npm run dev"
 
 Write-Host "`n✨ All Done!" -ForegroundColor Green
-Write-Host "`n📋 Login Credentials:" -ForegroundColor Cyan
-Write-Host "   Email:    admin@example.com" -ForegroundColor White
-Write-Host "   Password: ChangeMe-123" -ForegroundColor White
 Write-Host "`n🌐 Open: http://localhost:3000/login`n" -ForegroundColor Cyan

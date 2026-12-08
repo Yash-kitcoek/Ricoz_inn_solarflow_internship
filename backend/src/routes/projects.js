@@ -10,6 +10,11 @@ import { nextSeq } from '../models/Counter.js'
 import { authenticate, authorize } from '../middleware/auth.js'
 import { validate } from '../middleware/validate.js'
 import { idParams, oid } from '../utils/schemas.js'
+<<<<<<< HEAD
+=======
+import PermitTemplate from '../models/PermitTemplate.js'
+import { applyTemplate, progressPermitting } from '../services/permitWorkflow.js'
+>>>>>>> e9f1572 (feat: structure project into full-stack monorepo with backend API and frontend app)
 import { accessibleProjectIds, assertProject, scopeFilter } from '../services/access.js'
 import { AppError, asyncHandler } from '../utils/AppError.js'
 import { notifyProjectCustomer } from '../services/customerNotifications.js'
@@ -70,6 +75,7 @@ r.patch('/:id', authorize('admin', 'project_manager'), validate(idParams, 'param
   await validateProjectAssignments(req.body)
   Object.assign(p, req.body)
   if (!dateOk(p)) throw new AppError(400, 'End date must not be before the start date')
+<<<<<<< HEAD
   await p.save()
   const updates = []
   if (before.status !== p.status) updates.push(`Project status changed to ${p.status}.`)
@@ -80,6 +86,24 @@ r.patch('/:id', authorize('admin', 'project_manager'), validate(idParams, 'param
   if (updates.length) await notifyProjectCustomer(p._id, { title: 'Project update', message: updates.join(' '), dedupeKey: `project:${p._id}:${p.updatedAt.getTime()}` })
   await record(req.user, p._id, req.body.archived ? 'archived project' : 'updated project', before.status !== p.status ? `status ${before.status} to ${p.status}` : '')
   res.json({ project: p })
+=======
+  await p.save(); await record(req.user, p._id, req.body.archived ? 'archived project' : 'updated project', before !== p.status ? `status ${before} to ${p.status}` : '')
+  if (req.body.status === 'Permitting') {
+    await progressPermitting(req.user, p._id)
+    return res.json({ project: await Project.findById(p._id) })
+  }
+  res.json({ project: p })
+}))
+r.get('/:id/permit-templates', authorize('admin', 'project_manager'), validate(idParams, 'params'), asyncHandler(async (req, res) => {
+  const project = await assertProject(req.user, req.params.id)
+  const templates = await PermitTemplate.find({ active: true, projectType: project.type }).select('name jurisdiction').sort({ name: 1 })
+  res.json({ templates })
+}))
+r.post('/:id/apply-template', authorize('admin', 'project_manager'), validate(idParams, 'params'), validate(z.object({ templateId: oid })), asyncHandler(async (req, res) => {
+  const project = await assertProject(req.user, req.params.id)
+  const template = await PermitTemplate.findById(req.body.templateId)
+  res.json(await applyTemplate(req.user, project, template))
+>>>>>>> e9f1572 (feat: structure project into full-stack monorepo with backend API and frontend app)
 }))
 
 async function validateProjectAssignments(fields) {

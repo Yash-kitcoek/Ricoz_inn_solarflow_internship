@@ -1,4 +1,4 @@
-FROM node:18-alpine AS base
+FROM node:22-alpine AS base
 
 # ── Install dependencies ──────────────────────────────────
 FROM base AS deps
@@ -14,6 +14,8 @@ ENV BACKEND_URL=${BACKEND_URL}
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+ARG BACKEND_URL
+ENV BACKEND_URL=$BACKEND_URL
 RUN npm run build
 
 # ── Production image ──────────────────────────────────────

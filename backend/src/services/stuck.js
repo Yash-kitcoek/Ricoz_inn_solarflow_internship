@@ -1,3 +1,4 @@
+import Setting from '../models/Setting.js'
 export const NM_STATUSES = ['Not Started', 'Documents Required', 'Ready to Submit', 'Submitted', 'Under Review', 'Inspection Scheduled', 'Approved', 'Rejected', 'Connected to Grid']
 export const AUTHORITY_STAGES = ['Submitted', 'Under Review', 'Inspection Scheduled']
 // Default limits in days are editable starting points, not legal deadlines.
@@ -11,9 +12,16 @@ const MAP = {
   'Approved': { owner: 'Installer', action: 'Arrange the meter and grid connection.', limit: 10 },
   'Rejected': { owner: 'Installer', action: 'Read the rejection reason, fix it and resubmit.', limit: 3 },
   'Connected to Grid': { owner: 'Nobody', action: 'Complete. Close out final payments.', limit: null } }
-export function diagnose(status, since, now = Date.now()) {
+export const limitsKey = 'net-metering-limits'
+export const defaultLimits = Object.fromEntries(Object.entries(MAP).map(([status, rule]) => [status, rule.limit]))
+export async function readLimits() {
+  const setting = await Setting.findOne({ key: limitsKey }).lean()
+  return { ...defaultLimits, ...setting?.value, 'Connected to Grid': null }
+}
+export function diagnose(status, since, now = Date.now(), limits = defaultLimits) {
   const m = MAP[status] ?? MAP['Not Started'], days = Math.max(0, Math.floor((now - new Date(since).getTime()) / 864e5))
-  return { ...m, days, late: m.limit !== null && days > m.limit }
+  const limit = m.limit === null ? null : limits[status] ?? m.limit
+  return { ...m, limit, days, late: limit !== null && days > limit }
 }
 // Average days spent in authority-owned stages per utility, from completed stages only
 export function scorecard(apps) {

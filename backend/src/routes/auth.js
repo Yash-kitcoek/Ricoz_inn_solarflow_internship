@@ -4,8 +4,10 @@ import jwt from 'jsonwebtoken'
 import rateLimit from 'express-rate-limit'
 import { z } from 'zod'
 import { env } from '../config/env.js'
-import User from '../models/User.js'
-import { authenticate } from '../middleware/auth.js'
+import User, { ROLES } from '../models/User.js'
+import { digest } from '../services/accounts.js'
+import { record } from '../models/ActivityLog.js'
+import { authenticate, authorize } from '../middleware/auth.js'
 import { validate } from '../middleware/validate.js'
 import { AppError, asyncHandler } from '../utils/AppError.js'
 const r = Router(), limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many attempts. Try again in a few minutes.' } })
@@ -22,10 +24,24 @@ r.post('/login', limiter, validate(z.object({ email, password: z.string().min(1)
   const user = await User.findOne({ email: req.body.email }).select('+passwordHash')
   const ok = await bcrypt.compare(req.body.password, user?.passwordHash ?? DUMMY)
   if (!user || !ok) throw new AppError(401, 'Wrong email or password')
+  if (user.active === false) throw new AppError(403, 'Account is inactive')
   if (!user.approved) throw new AppError(403, 'Your account is waiting for admin approval')
-  const token = jwt.sign({ sub: String(user._id) }, env.JWT_SECRET, { expiresIn: `${env.SESSION_HOURS}h` })
+  const token = jwt.sign({ sub: String(user._id), ver: user.sessionVersion ?? 0 }, env.JWT_SECRET, { expiresIn: `${env.SESSION_HOURS}h` })
   res.cookie('token', token, cookieOpts).json({ user: user.toSafe() })
 }))
 r.post('/logout', (req, res) => res.clearCookie('token', { ...cookieOpts, maxAge: undefined }).json({ ok: true }))
-r.get('/me', authenticate, (req, res) => res.json({ user: req.user.toSafe() }))
+r.get('/me', authenticate, authorize(...ROLES), (req, res) => res.json({ user: req.user.toSafe() }))
+r.post('/reset-password', limiter, validate(z.object({ token: z.string().regex(/^[a-f0-9]{64}$/), password: z.string().min(8).max(72) })), asyncHandler(async (req, res) => {
+  const user = await User.findOneAndUpdate({ resetHash: digest(req.body.token), resetExpires: { $gt: new Date() }, active: { $ne: false } }, {
+    $set: { passwordHash: await bcrypt.hash(req.body.password, 12) }, $inc: { sessionVersion: 1 }, $unset: { resetHash: 1, resetExpires: 1 }
+  })
+  if (!user) throw new AppError(400, 'Reset link is invalid or expired')
+  await record(user, null, 'reset password', user.id)
+  res.json({ ok: true })
+}))
+r.patch('/preferences', authenticate, authorize(...ROLES), validate(z.object({ emailNotifications: z.boolean() }).strict()), asyncHandler(async (req, res) => {
+  await User.updateOne({ _id: req.user._id }, { emailNotifications: req.body.emailNotifications })
+  await record(req.user, null, 'updated email preference', String(req.body.emailNotifications))
+  res.json(req.body)
+}))
 export default r

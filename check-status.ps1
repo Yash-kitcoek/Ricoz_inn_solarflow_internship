@@ -64,8 +64,6 @@ $allGood = $backendPort -and $frontendPort
 if ($allGood) {
     Write-Host "  All systems operational!" -ForegroundColor Green
     Write-Host "`n  Open: http://localhost:3000/login" -ForegroundColor White
-    Write-Host "  Email: admin@example.com" -ForegroundColor White
-    Write-Host "  Password: ChangeMe-123" -ForegroundColor White
 } else {
     Write-Host "  Some services are not running`n" -ForegroundColor Yellow
     

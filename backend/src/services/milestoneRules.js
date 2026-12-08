@@ -1,5 +1,5 @@
 export const KINDS = ['panels', 'inverter', 'earthing', 'meter', 'other']
-export const MS_STATUSES = ['not_due', 'awaiting_evidence', 'pending_verification', 'pending_approval', 'approved_for_payment', 'paid', 'disputed']
+export const MS_STATUSES = ['not_due', 'awaiting_evidence', 'pending_verification', 'pending_approval', 'approved_for_payment', 'processing', 'failed', 'paid', 'disputed']
 const hasGeo = e => Number.isFinite(e.lat) && Number.isFinite(e.lng)
 export const missingEvidence = m => (m.requiredEvidence ?? []).filter(k => !(m.evidence ?? []).some(e => e.kind === k && hasGeo(e)))
 const FLOW = { 'not_due>awaiting_evidence': ['admin', 'project_manager'], 'awaiting_evidence>pending_verification': ['admin', 'contractor'],

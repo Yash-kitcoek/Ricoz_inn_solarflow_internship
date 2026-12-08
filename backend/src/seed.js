@@ -8,6 +8,8 @@ import User from './models/User.js'
 import Project from './models/Project.js'
 import Contractor from './models/Contractor.js'
 import PermitItem from './models/PermitItem.js'
+import PermitTemplate from './models/PermitTemplate.js'
+import { record } from './models/ActivityLog.js'
 import NetMeteringApp from './models/NetMeteringApp.js'
 import Milestone from './models/Milestone.js'
 import { nextSeq } from './models/Counter.js'
@@ -15,8 +17,23 @@ if (!env.ADMIN_EMAIL || !env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length < 8) { 
 await connectDb()
 let admin = await User.findOne({ email: env.ADMIN_EMAIL.toLowerCase() })
 if (!admin) admin = await User.create({ name: env.ADMIN_NAME, email: env.ADMIN_EMAIL, passwordHash: await bcrypt.hash(env.ADMIN_PASSWORD, 12), role: 'admin', approved: true })
-else { admin.role = 'admin'; admin.approved = true; await admin.save() }
+else if (admin.role !== 'admin' || !admin.approved) {
+  throw new Error('Seed email belongs to an existing account. Choose an unused ADMIN_EMAIL.')
+}
 console.log('Admin ready:', admin.email)
+for (const [name, projectType, items] of [
+  ['Residential rooftop', 'Residential', [
+    ['Roof plan review', 3, 'Medium', ['Roof layout']], ['Electrical permit', 7, 'High', ['Single-line diagram']]
+  ]],
+  ['Commercial', 'Commercial', [
+    ['Municipal building permit', 7, 'High', ['Site plan']], ['Fire NOC', 14, 'High', ['Fire safety plan']]
+  ]]
+]) {
+  const result = await PermitTemplate.updateOne({ name, projectType }, { $setOnInsert: {
+    name, projectType, active: true, items: items.map(([title, defaultDueOffsetDays, priority, requiredDocs]) => ({ title, defaultDueOffsetDays, priority, requiredDocs }))
+  } }, { upsert: true })
+  if (result.upsertedCount) await record(admin, null, 'seeded permit template', name)
+}
 if (process.argv.includes('--demo') && !(await Project.countDocuments())) {
   const ago = d => new Date(Date.now() - d * 864e5), c = await Contractor.create({ companyName: 'BrightArc Contractors (sample)', contactPerson: 'R. Kumar', specialization: 'Residential rooftop' })
   const mk = async (name, customerName, type, capacityKw, status, progress, contractValue) => Project.create({ code: `SF-${await nextSeq('project')}`, name, customerName, type, capacityKw, status, progress, contractValue })

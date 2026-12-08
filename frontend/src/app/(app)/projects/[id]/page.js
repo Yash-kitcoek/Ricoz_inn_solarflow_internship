@@ -6,6 +6,7 @@ import { api } from '@/lib/api'
 import { useLoad } from '@/lib/hooks'
 import { usePolling } from '@/lib/usePolling'
 import { useAuth } from '@/lib/auth'
+import PermitTemplatePicker from '@/components/PermitTemplatePicker'
 import { money, day } from '@/lib/format'
 import { Badge, Progress, ErrorText, Loading } from '@/components/ui'
 const STATUSES = ['Draft', 'Planning', 'Permitting', 'Design', 'Ready for Installation', 'Installation in Progress', 'Inspection', 'Commissioning', 'Completed', 'On Hold']
@@ -45,9 +46,11 @@ export default function ProjectDetail() {
     if (updated) reload()
   }
   return <div className="space-y-4"><Link className="text-sm underline" href="/projects">All projects</Link><h1>{p.code} · {p.name}</h1><ErrorText>{err || error}</ErrorText>
+    <nav className="flex gap-4"><b>Overview</b><Link className="underline" href={'/projects/' + id + '/designs'}>Designs</Link></nav>
     <div className="card text-sm">{p.customerName} · {p.type} · {p.capacityKw} kW · {money(p.contractValue)} · {day(p.startDate)} to {day(p.endDate)}<div className="mt-3"><Progress value={p.progress} /></div></div>
     <div className="card"><h2 className="mb-2">Workflow</h2><div className="flex flex-wrap gap-1">{STATUSES.slice(0, 9).map((s, i) => <span key={s} className={`badge ${p.status === 'Completed' || i < ix ? 'bg-green-100' : i === ix ? 'bg-amber' : 'bg-slate-100'}`}>{s}</span>)}{p.status === 'On Hold' && <Badge text="On Hold" />}</div>
       {canEdit && <select className="input mt-3 max-w-xs" value={p.status} onChange={async e => { if (await patch({ status: e.target.value })) reload() }}>{STATUSES.map(s => <option key={s}>{s}</option>)}</select>}</div>
+    {canEdit && <PermitTemplatePicker project={p} reload={reload} />}
     <div className="grid grid-cols-3 gap-3 text-center">{[['Permit items', counts.permits], ['Net-metering apps', counts.netMetering], ['Milestones', counts.milestones]].map(([l, v]) => <div key={l} className="card"><div className="text-2xl font-bold">{v}</div><div className="text-xs text-slate-500">{l}</div></div>)}</div>
     <div className="card"><h2 className="mb-2">Recent activity</h2>{activity.length === 0 ? <p className="text-sm text-slate-500">Nothing yet.</p> : activity.map(a => <div key={a._id} className="border-t py-1.5 text-sm first:border-0"><b>{a.actorName}</b> {a.action} {a.detail && <span className="text-slate-500">· {a.detail}</span>} <span className="float-right text-xs text-slate-400">{new Date(a.at).toLocaleString('en-IN')}</span></div>)}</div>
     {canEdit && assignment && <form className="card grid gap-3 md:grid-cols-2" onSubmit={saveCustomerDetails}>
