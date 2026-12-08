@@ -7,7 +7,12 @@ export function validateDeployment(env, settings) {
     throw new Error('Configure the S3 endpoint and credentials for this bucket')
   if (env.NODE_ENV !== 'production') return
   if (env.JWT_SECRET.length < 32) throw new Error('Production JWT_SECRET requires at least 32 characters')
-  if (!settings.S3_BUCKET || new URL(settings.S3_ENDPOINT).protocol !== 'https:') throw new Error('Production uploads require a private bucket with an HTTPS S3 endpoint')
+  
+  // Allow running without S3 for demos/hackathons (uses local uploads)
+  if (!process.env.ALLOW_LOCAL_UPLOADS && (!settings.S3_BUCKET || new URL(settings.S3_ENDPOINT).protocol !== 'https:')) {
+    throw new Error('Production uploads require a private bucket with an HTTPS S3 endpoint. Set ALLOW_LOCAL_UPLOADS=true to use local storage (not recommended for production)')
+  }
+  
   for (const value of origins(env.CLIENT_ORIGIN)) {
     const origin = new URL(value)
     if (origin.protocol !== 'https:' || origin.origin !== value || value.includes('*')) throw new Error('Configure exact HTTPS frontend origins')

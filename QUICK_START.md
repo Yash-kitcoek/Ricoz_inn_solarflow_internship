@@ -38,7 +38,7 @@ npm run dev  # Keep this terminal open
 - **Email:** `admin@example.com`
 - **Password:** `ChangeMe-123`
 
-**OR** just click the **"🚀 Demo Login as Admin"** button on the login page!
+**OR** just click the **"🔑 Demo Login as Admin"** button on the login page!
 
 ## 🌐 URLs
 - Frontend: http://localhost:3000
@@ -53,7 +53,7 @@ npm run dev  # Keep this terminal open
 ```
 
 ## 🚀 For Vercel Deployment
-See: **VERCEL_SETUP.md**
+See: **VERCEL_SETUP.md** or **DEPLOYMENT.md**
 
 Quick fix:
 1. Vercel Dashboard → Settings → General

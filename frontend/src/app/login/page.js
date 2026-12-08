@@ -11,7 +11,7 @@ export default function Login() {
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
   
-  // Demo credentials for hackathon (hardcoded for easy access)
+  // Demo credentials for quick access (admin login)
   const DEMO_EMAIL = 'admin@example.com'
   const DEMO_PASSWORD = 'ChangeMe-123'
 
@@ -42,15 +42,15 @@ export default function Login() {
     <div className="flex items-center justify-center p-6"><form onSubmit={submit} className="w-full max-w-sm space-y-3"><div className="flex items-center gap-2"><SunLogo size={34} /><span className="text-2xl font-bold">SolarFlow <span className="text-amber">OS</span></span></div>
       <p className="text-sm text-slate-500">Sign in to continue</p>
       
-      {/* Hackathon Demo Login Button */}
+      {/* Quick Demo Login Button */}
       <div className="rounded-lg border-2 border-amber bg-gradient-to-r from-amber/10 to-amber-600/10 p-4">
         <div className="flex items-center gap-2 mb-2">
-          <span className="text-2xl">🚀</span>
-          <span className="font-bold text-amber-900">Hackathon Demo Access</span>
+          <span className="text-2xl">⚡</span>
+          <span className="font-bold text-amber-900">Quick Demo Access</span>
         </div>
-        <p className="text-sm text-slate-700 mb-3">Quick access for evaluators and judges</p>
+        <p className="text-sm text-slate-700 mb-3">Instant admin login for demonstration</p>
         <button type="button" className="btn w-full bg-gradient-to-r from-amber to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-semibold shadow-lg" onClick={demoLogin} disabled={busy || loading}>
-          {busy ? 'Signing in...' : '⚡ Demo Login as Admin'}
+          {busy ? 'Signing in...' : '🔑 Demo Login as Admin'}
         </button>
       </div>
 
