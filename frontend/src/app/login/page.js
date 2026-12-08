@@ -10,8 +10,10 @@ export default function Login() {
   const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
-  const demoEmail = process.env.NEXT_PUBLIC_DEMO_EMAIL || ''
-  const demoPassword = process.env.NEXT_PUBLIC_DEMO_PASSWORD || ''
+  
+  // Demo credentials for hackathon (hardcoded for easy access)
+  const DEMO_EMAIL = 'admin@example.com'
+  const DEMO_PASSWORD = 'ChangeMe-123'
 
   const set = key => event => setForm({ ...form, [key]: event.target.value })
   async function signIn(email, password) {
@@ -30,13 +32,37 @@ export default function Login() {
     event.preventDefault()
     await signIn(form.email, form.password)
   }
+  async function demoLogin() {
+    await signIn(DEMO_EMAIL, DEMO_PASSWORD)
+  }
 
   return <div className="grid min-h-screen md:grid-cols-2">
-    <div className="relative hidden flex-col justify-end overflow-hidden bg-gradient-to-br from-[#0B2A55] to-[#1D5FB0] p-10 text-white md:flex"><div className="absolute -right-16 -top-16 h-72 w-72 rounded-full bg-amber/90" /><div className="right-8 top-8 h-40 w-40 rounded-full bg-amber" />
+    <div className="relative hidden flex-col justify-end overflow-hidden bg-gradient-to-br from-[#0B2A55] to-[#1D5FB0] p-10 text-white md:flex"><div className="absolute -right-16 -top-16 h-72 w-72 rounded-full bg-amber/90" /><div className="absolute right-8 top-8 h-40 w-40 rounded-full bg-amber" />
       <h2 className="text-3xl font-bold leading-tight">From permit to grid connection,<br />every project in one place.</h2><p className="mt-2 text-blue-100">Permits, net-metering applications and contractor milestones.</p></div>
     <div className="flex items-center justify-center p-6"><form onSubmit={submit} className="w-full max-w-sm space-y-3"><div className="flex items-center gap-2"><SunLogo size={34} /><span className="text-2xl font-bold">SolarFlow <span className="text-amber">OS</span></span></div>
-      <p className="text-sm text-slate-500">Sign in with an approved account</p>
-      {demoEmail && demoPassword && <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900"><b>Demo account</b><p className="mt-1">{demoEmail}</p><p>{demoPassword}</p><button type="button" className="btn mt-2 w-full" onClick={() => signIn(demoEmail, demoPassword)} disabled={busy || loading}>Use demo account</button></div>}
+      <p className="text-sm text-slate-500">Sign in to continue</p>
+      
+      {/* Hackathon Demo Login Button */}
+      <div className="rounded-lg border-2 border-amber bg-gradient-to-r from-amber/10 to-amber-600/10 p-4">
+        <div className="flex items-center gap-2 mb-2">
+          <span className="text-2xl">🚀</span>
+          <span className="font-bold text-amber-900">Hackathon Demo Access</span>
+        </div>
+        <p className="text-sm text-slate-700 mb-3">Quick access for evaluators and judges</p>
+        <button type="button" className="btn w-full bg-gradient-to-r from-amber to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-semibold shadow-lg" onClick={demoLogin} disabled={busy || loading}>
+          {busy ? 'Signing in...' : '⚡ Demo Login as Admin'}
+        </button>
+      </div>
+
+      <div className="relative">
+        <div className="absolute inset-0 flex items-center">
+          <div className="w-full border-t border-slate-300"></div>
+        </div>
+        <div className="relative flex justify-center text-sm">
+          <span className="px-2 bg-white text-slate-500">Or sign in manually</span>
+        </div>
+      </div>
+
       <label className="block text-sm">Email<input className="input mt-1" type="email" autoComplete="email" value={form.email} onChange={set('email')} required /></label>
       <label className="block text-sm">Password<input className="input mt-1" type="password" autoComplete="current-password" value={form.password} onChange={set('password')} required /></label>
       <ErrorText>{error}</ErrorText>

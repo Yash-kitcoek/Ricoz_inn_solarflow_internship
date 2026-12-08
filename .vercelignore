@@ -1,0 +1,6 @@
+backend
+*.md
+.git
+.github
+*.ps1
+test
