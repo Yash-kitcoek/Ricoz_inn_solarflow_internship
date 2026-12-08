@@ -8,6 +8,8 @@ Copy-Item backend/.env.example backend/.env
 
 Set a random JWT_SECRET (at least 16 characters), your ADMIN_EMAIL and a unique ADMIN_PASSWORD (8 to 72 characters) in backend/.env. Set MONGODB_URI if using a different database. Use development mode for local HTTP.
 
+For a local demo, optionally set `DEMO_EMAIL` and `DEMO_PASSWORD` (8+ characters) in `backend/.env`, run `npm --prefix backend run seed:demo`, and put the same values in `frontend/.env.local` as `NEXT_PUBLIC_DEMO_EMAIL` and `NEXT_PUBLIC_DEMO_PASSWORD`. This adds a one-click demo login without bypassing API authentication. Do not use this in production.
+
 ```powershell
 npm --prefix backend ci
 npm --prefix frontend ci

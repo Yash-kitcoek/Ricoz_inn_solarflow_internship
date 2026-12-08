@@ -13,7 +13,6 @@ import { idParams, oid } from '../utils/schemas.js'
 import { accessibleProjectIds, assertProject, scopeFilter } from '../services/access.js'
 import { NM_STATUSES, diagnose, readLimits, scorecard } from '../services/stuck.js'
 import { AppError, asyncHandler } from '../utils/AppError.js'
-import { notifyProjectCustomer } from '../services/customerNotifications.js'
 const r = Router(); r.use(authenticate, authorize('admin', 'project_manager', 'engineer'))
 const view = (a, limits) => ({ ...a.toObject(), checklist: checklist(a), diagnosis: diagnose(a.status, a.statusChangedAt, Date.now(), limits) })
 const optionalDate = z.string().min(1).pipe(z.coerce.date()).nullable().optional()
@@ -36,16 +35,6 @@ r.post('/', validate(details.extend({ project: oid, utility: z.string().trim().m
   await assertProject(req.user, req.body.project)
   const a = await NetMeteringApp.create({ ...req.body, history: [{ status: 'Not Started', by: req.user._id }] }); await record(req.user, a.project, 'opened net-metering application', a.utility); res.status(201).json({ application: view(a, await readLimits()) })
 }))
-<<<<<<< HEAD
-r.patch('/:id/status', validate(idParams, 'params'), validate(z.object({ status: z.enum(NM_STATUSES) })), asyncHandler(async (req, res) => {
-  const a = await NetMeteringApp.findById(req.params.id); if (!a) throw new AppError(404, 'Application not found'); await assertProject(req.user, a.project)
-  if (a.status !== req.body.status) {
-    a.status = req.body.status; a.statusChangedAt = new Date(); a.history.push({ status: a.status, at: a.statusChangedAt, by: req.user._id })
-    await a.save(); await record(req.user, a.project, `net-metering ${a.status}`, a.utility)
-    await notifyProjectCustomer(a.project, { title: 'Net-metering update', message: `Net-metering status changed to ${a.status}.`, dedupeKey: `net-metering:${a._id}:${a.updatedAt.getTime()}` })
-  }
-  res.json({ application: view(a) })
-=======
 r.patch('/:id', validate(idParams, 'params'), validate(details.extend({ rejectionReason: z.string().trim().min(1).max(1000).optional() })), asyncHandler(async (req, res) => {
   const a = await scopedApplication(req)
   if (req.body.rejectionReason && a.status !== 'Rejected') throw new AppError(400, 'Only rejected applications have a rejection reason')
@@ -84,6 +73,6 @@ r.get('/:id/documents/:documentId', validate(z.object({ id: oid, documentId: oid
   if (!doc) throw new AppError(404, 'Document not found')
   res.attachment(doc.name).type(doc.mime)
   await sendStored(res, path.join(documentDir(app._id, 'net-metering'), doc.file), next)
->>>>>>> e9f1572 (feat: structure project into full-stack monorepo with backend API and frontend app)
 }))
 export default r
+

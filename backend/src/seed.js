@@ -21,6 +21,12 @@ else if (admin.role !== 'admin' || !admin.approved) {
   throw new Error('Seed email belongs to an existing account. Choose an unused ADMIN_EMAIL.')
 }
 console.log('Admin ready:', admin.email)
+if (env.DEMO_EMAIL || env.DEMO_PASSWORD) {
+  if (!env.DEMO_EMAIL || !env.DEMO_PASSWORD || env.DEMO_PASSWORD.length < 8) throw new Error('Set both DEMO_EMAIL and DEMO_PASSWORD (8+ characters), or leave both empty')
+  let demo = await User.findOne({ email: env.DEMO_EMAIL.toLowerCase() })
+  if (!demo) demo = await User.create({ name: env.DEMO_NAME, email: env.DEMO_EMAIL, passwordHash: await bcrypt.hash(env.DEMO_PASSWORD, 12), role: 'admin', approved: true })
+  console.log('Demo account ready:', demo.email)
+}
 for (const [name, projectType, items] of [
   ['Residential rooftop', 'Residential', [
     ['Roof plan review', 3, 'Medium', ['Roof layout']], ['Electrical permit', 7, 'High', ['Single-line diagram']]

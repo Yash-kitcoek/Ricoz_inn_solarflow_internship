@@ -17,12 +17,7 @@ import { looksLikeImage } from '../utils/image.js'
 import { accessibleProjectIds, assertProject, scopeFilter } from '../services/access.js'
 import { KINDS, MS_STATUSES, checkTransition, missingEvidence } from '../services/milestoneRules.js'
 import { AppError, asyncHandler } from '../utils/AppError.js'
-<<<<<<< HEAD
-import { notifyProjectCustomer } from '../services/customerNotifications.js'
-const r = Router(); r.use(authenticate, authorize('project_manager', 'engineer', 'contractor', 'finance'))
-=======
 const r = Router(); r.use(authenticate, authorize('admin', 'project_manager', 'finance', 'contractor'))
->>>>>>> e9f1572 (feat: structure project into full-stack monorepo with backend API and frontend app)
 const dto = m => ({ id: m._id, project: m.project, contractor: m.contractor, description: m.description, amount: m.amount, dueDate: m.dueDate, status: m.status, requiredEvidence: m.requiredEvidence,
   evidence: m.evidence.map(e => ({ id: e._id, kind: e.kind, lat: e.lat, lng: e.lng, takenAt: e.takenAt, hasLocation: Number.isFinite(e.lat) && Number.isFinite(e.lng) })), missingEvidence: missingEvidence(m),
   documents: m.documents.map(d => ({ id: d._id, name: d.name })), breakdown: m.breakdown, attempts: m.attempts, payoutHistory: m.payoutHistory,
@@ -41,17 +36,10 @@ r.get('/', validate(z.object({ project: oid.optional(), status: z.enum(MS_STATUS
   const f = await visible(req.user); if (req.query.project) { await assertProject(req.user, req.query.project); f.project = req.query.project } if (req.query.status) f.status = req.query.status
   res.json({ milestones: (await populated(Milestone.find(f).sort({ createdAt: -1 }))).map(dto) })
 }))
-<<<<<<< HEAD
-r.post('/', authorize('admin', 'project_manager'), validate(z.object({ project: oid, contractor: oid, description: z.string().trim().min(2).max(200), amount: z.coerce.number().min(1), dueDate: z.coerce.date().optional(), requiredEvidence: z.array(z.enum(KINDS)).min(1).optional() })), asyncHandler(async (req, res) => {
-  await assertProject(req.user, req.body.project); const m = await Milestone.create(req.body); await record(req.user, m.project, 'created milestone', m.description)
-  await notifyProjectCustomer(m.project, { title: 'Milestone update', message: `A project milestone was added: ${m.description}.`, dedupeKey: `milestone:${m._id}:created` })
-  res.status(201).json({ milestone: dto(m) })
-=======
 r.post('/', authorize('admin', 'project_manager'), validate(z.object({ project: oid, contractor: oid, description: z.string().trim().min(2).max(200), amount: z.coerce.number().min(1).multipleOf(0.01).max(Number.MAX_SAFE_INTEGER / 100), dueDate: z.coerce.date().optional(), requiredEvidence: z.array(z.enum(KINDS)).min(1).optional() })), asyncHandler(async (req, res) => {
   await assertProject(req.user, req.body.project)
   if (!await Contractor.exists({ _id: req.body.contractor, active: { $ne: false } })) throw new AppError(404, 'Active contractor not found')
   const m = await Milestone.create(req.body); await record(req.user, m.project, 'created milestone', m.description); res.status(201).json({ milestone: dto(m) })
->>>>>>> e9f1572 (feat: structure project into full-stack monorepo with backend API and frontend app)
 }))
 // Authorisation first, then the upload, so rejected users never write a file
 const canAddEvidence = asyncHandler(async (req, res, next) => {
@@ -124,24 +112,14 @@ r.post('/:id/transition', validate(idParams, 'params'), validate(z.object({ to: 
   if (to === 'approved_for_payment') set.breakdown = await confirmedBreakdown(m, req.body.policy)
   const u = await Milestone.findOneAndUpdate({ _id: m._id, status: m.status }, { $set: set, $push: { payoutHistory: audit(req.user, to, notes || m.description) } }, { new: true })
   if (!u) throw new AppError(409, 'This milestone was just changed by someone else. Reload and try again.')
-  await record(req.user, u.project, `milestone ${to.replace(/_/g, ' ')}`, u.description)
-  await notifyProjectCustomer(u.project, { title: 'Milestone update', message: `Milestone "${u.description}" is now ${to.replace(/_/g, ' ')}.`, dedupeKey: `milestone:${u._id}:${u.updatedAt.getTime()}` })
-  res.json({ milestone: dto(u) })
+  await record(req.user, u.project, `milestone ${to.replace(/_/g, ' ')}`, u.description); res.json({ milestone: dto(u) })
 }))
-<<<<<<< HEAD
-r.post('/:id/pay', authorize('admin', 'finance'), validate(idParams, 'params'), validate(z.object({ reference: z.string().trim().min(3).max(100), paidOn: z.coerce.date().optional() })), asyncHandler(async (req, res) => {
-  const m = await load(req); if (m.status !== 'approved_for_payment') throw new AppError(409, 'Only milestones approved for payment can be recorded as paid')
-  const u = await Milestone.findOneAndUpdate({ _id: m._id, status: 'approved_for_payment' }, { status: 'paid', payment: { reference: req.body.reference, paidOn: req.body.paidOn ?? new Date(), recordedBy: req.user._id } }, { new: true })
-  if (!u) throw new AppError(409, 'This milestone was just changed by someone else.'); await record(req.user, u.project, 'recorded payment', `${u.description}: ref ${req.body.reference}`)
-  await notifyProjectCustomer(u.project, { title: 'Milestone update', message: `Milestone "${u.description}" has been marked paid.`, dedupeKey: `milestone:${u._id}:${u.updatedAt.getTime()}` })
-  res.json({ milestone: dto(u) })
-=======
 r.post('/:id/release', finance, validate(idParams, 'params'), validate(z.object({ key: z.string().uuid(), retryOf: z.string().uuid().optional() }).strict()), asyncHandler(async (req, res) => {
   const m = await load(req)
   res.json({ milestone: dto(await release(m, req.user, req.body.key, req.body.retryOf)) })
 }))
 r.post('/:id/pay', finance, validate(idParams, 'params'), validate(resultSchema), asyncHandler(async (req, res) => {
   res.json({ milestone: dto(await reconcile(await load(req), req.user, req.body)) })
->>>>>>> e9f1572 (feat: structure project into full-stack monorepo with backend API and frontend app)
 }))
 export default r
+

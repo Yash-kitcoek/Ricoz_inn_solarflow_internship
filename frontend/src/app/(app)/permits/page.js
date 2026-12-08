@@ -2,17 +2,11 @@
 import { useState } from 'react'
 import { api } from '@/lib/api'
 import { useLoad } from '@/lib/hooks'
-import { usePolling } from '@/lib/usePolling'
 import { day } from '@/lib/format'
 import { ErrorText, PageHeader, Empty, Loading } from '@/components/ui'
 const STATUSES = ['Not Started', 'In Progress', 'Submitted', 'Approved', 'Rejected', 'Blocked']
 export default function Permits() {
-<<<<<<< HEAD
-  const { data, error, loading, reload } = useLoad(async () => { const [a, b] = await Promise.all([api('/permits'), api('/projects')]); return { items: a.items, projects: b.projects } }), [err, setErr] = useState(null)
-  usePolling(reload)
-=======
   const { data, error, loading, reload } = useLoad(async () => { const [a, b] = await Promise.all([api('/permits'), api('/projects')]); return { ...a, projects: b.projects } }), [err, setErr] = useState(null)
->>>>>>> e9f1572 (feat: structure project into full-stack monorepo with backend API and frontend app)
   async function add(e) { e.preventDefault(); const form = e.currentTarget, f = Object.fromEntries(new FormData(form)); if (!f.dueDate) delete f.dueDate; setErr(null)
     try { await api('/permits', { method: 'POST', body: f }); form.reset(); reload() } catch (x) { setErr(x.message) } }
   async function change(i, status) { let reason; if (status === 'Rejected' || status === 'Blocked') { reason = (prompt('Reason (required):') || '').trim(); if (!reason) return setErr(`A reason is required for ${status}.`) }
@@ -44,3 +38,4 @@ export default function Permits() {
         <td className={i.overdue ? 'font-semibold text-bad' : ''}>{day(i.dueDate)}{i.overdue && ' (overdue)'}</td>
         <td><select className="input" value={i.status} onChange={e => change(i, e.target.value)}>{STATUSES.map(s => <option key={s}>{s}</option>)}</select></td><td>{i.reason}</td></tr>)}</tbody></table>{items.length === 0 && <Empty>No checklist items yet.</Empty>}</div></div>
 }
+
