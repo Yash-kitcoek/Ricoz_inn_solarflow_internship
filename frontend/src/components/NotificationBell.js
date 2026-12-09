@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Bell } from 'lucide-react'
+import { Bell, Mail } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
 import { api } from '@/lib/api'
 import { useLoad } from '@/lib/hooks'
@@ -9,30 +9,108 @@ import { ErrorText } from './ui'
 
 export default function NotificationBell() {
   const { data, error, loading, reload } = useLoad(() => api('/notifications'))
-  const [open, setOpen] = useState(false), [failure, setFailure] = useState('')
-  const {user} = useAuth()
-  const [email,setEmail]=useState(user.emailNotifications !== false), [saving,setSaving]=useState(false)
+  const [open, setOpen] = useState(false)
+  const [failure, setFailure] = useState('')
+  const { user } = useAuth()
+  const [email, setEmail] = useState(user.emailNotifications !== false)
+  const [saving, setSaving] = useState(false)
+
   async function changeEmail(enabled) {
-    setEmail(enabled); setSaving(true); setFailure('')
-    try { await api('/auth/preferences',{method:'PATCH',body:{emailNotifications:enabled}}) }
-    catch (err) { setEmail(!enabled); setFailure(err.message) }
-    finally { setSaving(false) }
+    setEmail(enabled)
+    setSaving(true)
+    setFailure('')
+    try {
+      await api('/auth/preferences', { method: 'PATCH', body: { emailNotifications: enabled } })
+    } catch (err) {
+      setEmail(!enabled)
+      setFailure(err.message)
+    } finally {
+      setSaving(false)
+    }
   }
+
   const router = useRouter()
   useEffect(() => {
     const timer = setInterval(reload, 60000)
     return () => clearInterval(timer)
   }, [reload])
-  const rows = data?.notifications || [], unread = rows.filter(n => !n.readAt).length
+
+  const rows = data?.notifications || []
+  const unread = rows.filter(n => !n.readAt).length
+
   async function visit(n) {
     try {
       if (!n.readAt) await api('/notifications/' + n._id + '/read', { method: 'PATCH' })
-      await reload(); setOpen(false); setFailure(''); router.push(n.link)
-    } catch (err) { setFailure(err.message) }
+      await reload()
+      setOpen(false)
+      setFailure('')
+      router.push(n.link)
+    } catch (err) {
+      setFailure(err.message)
+    }
   }
-  return <div className="relative"><button aria-label={`Notifications, ${unread} unread`} aria-expanded={open}
-    className="btn-ghost flex items-center gap-1" onClick={() => { if (!open) reload(); setOpen(!open) }}><Bell size={17} />{unread > 0 && unread}</button>
-    {open && <section className="card absolute right-0 z-40 mt-2 max-h-80 w-64 overflow-y-auto"><h2>Notifications</h2><label className="block py-2 text-sm"><input type="checkbox" checked={email} disabled={saving} onChange={e=>changeEmail(e.target.checked)}/> Email reminders</label>
-      <ErrorText>{failure || error}</ErrorText>{loading ? 'Loading…' : !rows.length && !error && 'No reminders yet.'}
-      {rows.map(n => <button key={n._id} onClick={() => visit(n)} className={`block w-full border-t py-2 text-left text-sm ${n.readAt ? '' : 'font-semibold'}`}>{n.message}</button>)}</section>}</div>
+
+  return (
+    <div className="relative">
+      <button
+        aria-label={`Notifications, ${unread} unread`}
+        aria-expanded={open}
+        className="btn-ghost relative !rounded-xl !px-2.5 !py-2"
+        onClick={() => {
+          if (!open) reload()
+          setOpen(!open)
+        }}
+      >
+        <Bell size={18} className="text-slate-600" />
+        {unread > 0 && (
+          <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white shadow-sm">
+            {unread > 99 ? '99+' : unread}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <>
+          <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
+          <section className="card absolute right-0 z-40 mt-2 w-[min(90vw,22rem)] !p-4 shadow-xl">
+            <div className="mb-2 flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h2 className="text-sm font-semibold text-navy">Notifications</h2>
+              {unread > 0 && <span className="badge bg-rose-50 text-rose-700">{unread} unread</span>}
+            </div>
+            <label className="mb-2 flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-2 text-xs font-medium text-slate-600">
+              <input
+                type="checkbox"
+                checked={email}
+                disabled={saving}
+                onChange={e => changeEmail(e.target.checked)}
+                className="rounded border-slate-300 text-solar focus:ring-solar"
+              />
+              <Mail size={13} className="text-slate-400" />
+              <span>Email reminders</span>
+            </label>
+            <ErrorText>{failure || error}</ErrorText>
+            <div className="max-h-72 space-y-1.5 overflow-y-auto">
+              {loading && !rows.length ? (
+                <p className="py-4 text-center text-xs text-slate-500">Loading…</p>
+              ) : !rows.length && !error ? (
+                <p className="py-4 text-center text-xs text-slate-500">No reminders yet.</p>
+              ) : (
+                rows.map(n => (
+                  <button
+                    key={n._id}
+                    onClick={() => visit(n)}
+                    className={`block w-full rounded-xl border p-2.5 text-left text-xs transition hover:border-solar/40 ${
+                      n.readAt ? 'border-slate-100 bg-slate-50/60 text-slate-600' : 'border-sky-200 bg-sky-50/70 font-medium text-navy'
+                    }`}
+                  >
+                    {n.message}
+                  </button>
+                ))
+              )}
+            </div>
+          </section>
+        </>
+      )}
+    </div>
+  )
 }

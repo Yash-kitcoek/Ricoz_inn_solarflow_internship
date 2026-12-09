@@ -665,7 +665,14 @@ export async function handleDemoRequest(path, { method = 'GET', body, form } = {
   }
 
   if (pathname === '/users/customers') {
-    if (m === 'GET') return { customers: state.customers }
+    if (m === 'GET') {
+      return {
+        customers: state.customers.map(c => ({
+          ...c,
+          projects: state.projects.filter(p => p.customerAccount === c.id).map(p => ({ id: p._id, code: p.code, name: p.name, progress: p.progress })),
+        })),
+      }
+    }
     if (m === 'POST') {
       const customer = { id: nextId('cust'), _id: nextId('cust'), name: body.name, email: body.email, active: true }
       state.customers.push(customer)
@@ -676,29 +683,48 @@ export async function handleDemoRequest(path, { method = 'GET', body, form } = {
   const userMatch = pathname.match(/^\/users\/([^/]+)(\/reset-password)?$/)
   if (userMatch) {
     const [, id, reset] = userMatch
-    const u = byUser(id)
+    const u = byUser(id) || state.customers.find(c => c.id === id || c._id === id)
     if (u && reset && m === 'POST') return { path: `/reset-password?token=demo-${id}` }
     if (u && m === 'PATCH') { Object.assign(u, body); return { user: u } }
   }
 
   if (pathname === '/support-requests') {
-    return { requests: state.supportRequests.map(r => ({ ...r, project: projectSummary(byProject(r.projectId)) })) }
+    return {
+      requests: state.supportRequests.map(r => ({
+        ...r,
+        updatedAt: r.updatedAt || r.createdAt,
+        project: projectSummary(byProject(r.projectId)),
+      })),
+    }
   }
   const srMatch = pathname.match(/^\/support-requests\/([^/]+)$/)
   if (srMatch && m === 'PATCH') {
     const r = state.supportRequests.find(x => x._id === srMatch[1])
-    if (r) Object.assign(r, body)
+    if (r) Object.assign(r, body, { updatedAt: new Date().toISOString() })
     return { request: r }
   }
 
   if (pathname === '/tasks/assignees') return { users: state.users.filter(u => u.approved) }
   if (pathname === '/tasks') {
     if (m === 'GET') {
-      const tasks = state.tasks.map(t => ({ ...t, project: projectSummary(byProject(t.projectId)), assigneeUser: byUser(t.assignee) }))
-      return { tasks }
+      const hydrateTask = t => ({
+        ...t,
+        createdAt: t.createdAt || daysAgo(3),
+        project: projectSummary(byProject(t.projectId ?? t.project)),
+        assignedTo: byUser(t.assignedTo || t.assignee),
+      })
+      const tasks = state.tasks.map(hydrateTask)
+      const summary = {
+        total: tasks.length,
+        pending: tasks.filter(t => t.status === 'To Do' || t.status === 'In Progress').length,
+        completed: tasks.filter(t => t.status === 'Completed').length,
+        blocked: tasks.filter(t => t.status === 'Blocked').length,
+        overdue: tasks.filter(t => t.status !== 'Completed' && t.dueDate && new Date(t.dueDate) < new Date()).length,
+      }
+      return { tasks, summary }
     }
     if (m === 'POST') {
-      const task = { _id: nextId('t'), ...body, projectId: body.project || null }
+      const task = { _id: nextId('t'), ...body, projectId: body.project || null, assignee: body.assignedTo, createdAt: new Date().toISOString() }
       state.tasks.unshift(task)
       return { task }
     }
@@ -706,18 +732,27 @@ export async function handleDemoRequest(path, { method = 'GET', body, form } = {
   const taskMatch = pathname.match(/^\/tasks\/([^/]+)$/)
   if (taskMatch && m === 'PATCH') {
     const t = state.tasks.find(x => x._id === taskMatch[1])
-    if (t) Object.assign(t, body)
+    if (t) Object.assign(t, body, body.assignedTo ? { assignee: body.assignedTo } : {})
     return { task: t }
   }
 
   if (pathname === '/reports/daily') {
     const date = params.get('date') || new Date().toISOString().slice(0, 10)
-    const tasks = state.tasks.map(t => ({ ...t, project: projectSummary(byProject(t.projectId)), assignee: byUser(t.assignee) }))
-    const notes = state.dailyNotes.filter(n => n.date === date).map(n => ({ ...n, project: projectSummary(byProject(n.projectId)) }))
+    const tasks = state.tasks.map(t => ({ ...t, project: projectSummary(byProject(t.projectId ?? t.project)), assignedTo: byUser(t.assignedTo || t.assignee) }))
+    const completedTasks = tasks.filter(t => t.status === 'Completed')
+    const blockedTasks = tasks.filter(t => t.status === 'Blocked')
+    const overdueTasks = tasks.filter(t => t.status !== 'Completed' && t.dueDate && new Date(t.dueDate) < new Date())
+    const pendingTasks = tasks.filter(t => t.status === 'To Do' || t.status === 'In Progress')
+    const notes = state.dailyNotes.filter(n => n.date === date).map(n => ({ ...n, createdBy: { name: n.authorName }, project: projectSummary(byProject(n.projectId)) }))
     return {
       date,
-      summary: { total: tasks.length, completed: tasks.filter(t => t.status === 'Completed').length, inProgress: tasks.filter(t => t.status === 'In Progress').length, blocked: tasks.filter(t => t.status === 'Blocked').length },
-      tasks,
+      taskRecords: tasks.length,
+      dataAvailable: tasks.length > 0,
+      metrics: { completed: completedTasks.length, pending: pendingTasks.length, overdue: overdueTasks.length, blocked: blockedTasks.length },
+      completedTasks,
+      pendingTasks,
+      overdueTasks,
+      blockedTasks,
       notes,
     }
   }
