@@ -98,7 +98,7 @@ export default function DesignReview({ id, refreshFiles }) {
           <form className="flex flex-wrap items-end gap-3 border-t border-slate-100 pt-3" onSubmit={revise}>
             <label className="text-xs font-semibold text-slate-600">
               New version
-              <input className="mt-1 block text-xs text-slate-500" name="file" type="file" required accept={acceptedDesigns} />
+              <input className="file-input mt-1" name="file" type="file" required accept={acceptedDesigns} />
             </label>
             <label className="flex-1 text-xs font-semibold text-slate-600">
               Revision note

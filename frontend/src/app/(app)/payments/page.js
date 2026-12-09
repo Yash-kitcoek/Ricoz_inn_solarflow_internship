@@ -168,26 +168,28 @@ export default function Payments() {
               )}
 
               {m.status === 'awaiting_evidence' && mine && (
-                <>
-                  <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="space-y-3">
+                  <div className="grid gap-3 sm:grid-cols-2">
                     {m.requiredEvidence.map(k => {
                       const ok = !m.missingEvidence.includes(k)
                       return (
                         <label
                           key={k}
-                          className={`rounded-xl border p-3 text-xs font-medium transition ${
-                            ok ? 'border-emerald-300 bg-emerald-50/40 text-emerald-800' : 'border-slate-200 bg-slate-50/60 text-navy'
+                          className={`block rounded-xl border p-3.5 text-xs font-medium transition ${
+                            ok ? 'border-emerald-300 bg-emerald-50/40 text-emerald-800' : 'border-slate-200 bg-slate-50/70 text-navy'
                           }`}
                         >
-                          <div className="mb-1.5 flex items-center justify-between">
-                            <span className="capitalize">{k}</span>
-                            <span>{ok ? 'Done' : 'Needed'}</span>
+                          <div className="mb-2 flex items-center justify-between">
+                            <span className="text-sm font-semibold capitalize">{k}</span>
+                            <span className={`badge ${ok ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200/70 text-slate-600'}`}>
+                              {ok ? 'Done' : 'Needed'}
+                            </span>
                           </div>
                           <input
                             type="file"
                             accept="image/jpeg,image/png,image/webp"
                             capture="environment"
-                            className="block w-full text-xs text-slate-500"
+                            className="file-input"
                             onChange={e => upload(m, k, e.target.files?.[0])}
                           />
                         </label>
@@ -195,11 +197,27 @@ export default function Payments() {
                     })}
                   </div>
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <button className="btn-ghost" onClick={() => invoice(m)}>
+                    <button type="button" className="btn-ghost" onClick={() => invoice(m)}>
                       {m.invoice ? `Invoice ${m.invoice.number}` : 'Add invoice'}
                     </button>
+                    <label className="btn-ghost cursor-pointer">
+                      <Paperclip size={14} /> Attach invoice
+                      <input
+                        type="file"
+                        accept="application/pdf,image/png,image/jpeg"
+                        className="sr-only"
+                        onChange={e => {
+                          const file = e.target.files[0]
+                          if (!file) return
+                          const form = new FormData()
+                          form.append('document', file)
+                          run(() => api('/milestones/' + m.id + '/invoice/files', { method: 'POST', form }))
+                        }}
+                      />
+                    </label>
                     {['contractor', 'admin'].includes(user.role) && (
                       <button
+                        type="button"
                         className="btn"
                         disabled={m.missingEvidence.length > 0 || !m.invoice}
                         onClick={() => act(m, 'pending_verification')}
@@ -213,31 +231,14 @@ export default function Payments() {
                       </span>
                     )}
                   </div>
-                </>
+                </div>
               )}
 
               <div className="flex flex-wrap items-center gap-2.5">
                 {n && n[2].includes(user.role) && (
-                  <button className="btn" onClick={() => act(m, n[1])}>
+                  <button type="button" className="btn" onClick={() => act(m, n[1])}>
                     {n[0]}
                   </button>
-                )}
-                {m.status === 'awaiting_evidence' && mine && (
-                  <label className="btn-ghost cursor-pointer text-xs">
-                    <Paperclip size={14} /> Attach invoice
-                    <input
-                      type="file"
-                      accept="application/pdf,image/png,image/jpeg"
-                      className="sr-only"
-                      onChange={e => {
-                        const file = e.target.files[0]
-                        if (!file) return
-                        const form = new FormData()
-                        form.append('document', file)
-                        run(() => api('/milestones/' + m.id + '/invoice/files', { method: 'POST', form }))
-                      }}
-                    />
-                  </label>
                 )}
                 {m.documents.map(d => (
                   <a
@@ -250,7 +251,7 @@ export default function Payments() {
                 ))}
                 {['pending_verification', 'pending_approval', 'approved_for_payment'].includes(m.status) &&
                   ['admin', 'project_manager', 'finance'].includes(user.role) && (
-                    <button className="btn-ghost text-rose-600 hover:bg-rose-50" onClick={() => dispute(m)}>
+                    <button type="button" className="btn-ghost text-rose-600 hover:bg-rose-50" onClick={() => dispute(m)}>
                       Dispute
                     </button>
                   )}

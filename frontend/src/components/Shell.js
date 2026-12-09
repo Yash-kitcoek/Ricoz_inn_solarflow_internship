@@ -48,7 +48,7 @@ export default function Shell({ children }) {
   })
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#F3F7FC]">
+    <div className="fixed inset-0 flex overflow-hidden bg-[#F3F7FC]">
       {open && (
         <div
           className="fixed inset-0 z-30 bg-navy/55 backdrop-blur-[1px] md:hidden"
@@ -57,11 +57,11 @@ export default function Shell({ children }) {
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-gradient-to-b from-[#092B50] via-[#082444] to-[#05182F] text-slate-300 shadow-xl transition-transform duration-200 md:static md:w-64 md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex h-full w-64 shrink-0 flex-col bg-gradient-to-b from-[#092B50] via-[#082444] to-[#05182F] text-slate-300 shadow-xl transition-transform duration-200 md:static md:w-64 md:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex items-center justify-between px-5 py-5">
+        <div className="flex shrink-0 items-center justify-between px-5 py-4">
           <Link href="/" className="flex items-center gap-2.5 text-white">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15">
               <SunLogo size={24} />
@@ -79,7 +79,7 @@ export default function Shell({ children }) {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-2">
+        <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-1">
           {NAV.filter(n => n.roles.includes(user.role)).map(n => {
             const on = n.href === '/' ? path === '/' : path.startsWith(n.href)
             const Icon = n.icon
@@ -87,20 +87,20 @@ export default function Shell({ children }) {
               <Link
                 key={n.href}
                 href={n.href}
-                className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm transition-all ${
+                className={`flex items-center gap-3 rounded-xl px-3.5 py-2 text-sm transition-all ${
                   on
                     ? 'bg-gradient-to-r from-[#235B9B] to-[#1A477C] font-semibold text-white shadow-sm ring-1 ring-white/15'
                     : 'text-slate-300/90 hover:bg-white/10 hover:text-white'
                 }`}
               >
-                <Icon size={18} className={on ? 'text-amber' : 'text-slate-400'} />
+                <Icon size={17} className={on ? 'text-amber' : 'text-slate-400'} />
                 <span>{n.label}</span>
               </Link>
             )
           })}
         </nav>
 
-        <div className="relative m-3 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.06] p-3.5 backdrop-blur-sm">
+        <div className="relative m-3 shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.06] p-3 backdrop-blur-sm">
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-solar text-xs font-bold text-white ring-2 ring-white/20">
               {initials(user.name)}
@@ -116,7 +116,7 @@ export default function Shell({ children }) {
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-slate-200/80 bg-white/95 px-4 py-3 backdrop-blur md:px-6">
           <div className="flex items-center gap-3">
             <button

@@ -107,7 +107,7 @@ export default function NetMeteringDetails({ app, reload }) {
                   <input
                     type="file"
                     accept="application/pdf,image/jpeg,image/png"
-                    className="text-xs text-slate-500 file:mr-2 file:rounded-lg file:border-0 file:bg-white file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-navy"
+                    className="file-input !w-auto"
                     onChange={e => upload(kind, e.target)}
                   />
                 </label>

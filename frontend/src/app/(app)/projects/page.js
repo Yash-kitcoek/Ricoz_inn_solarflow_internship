@@ -68,8 +68,8 @@ export default function Projects() {
   return (
     <div className="space-y-5">
       <PageHeader title="Projects" subtitle="Track residential and commercial solar installations from planning to commissioning.">
-        <SearchBar value={q} onChange={e => setQ(e.target.value)} placeholder="Search projects…" className="w-48 sm:w-56" />
-        <select className="input !w-44" value={status} onChange={e => setStatus(e.target.value)} aria-label="Filter by status">
+        <SearchBar value={q} onChange={e => setQ(e.target.value)} placeholder="Search projects…" className="w-full sm:w-56" />
+        <select className="input !w-full sm:!w-44" value={status} onChange={e => setStatus(e.target.value)} aria-label="Filter by status">
           <option value="">All statuses</option>
           {STATUSES.map(s => (
             <option key={s}>{s}</option>

@@ -220,7 +220,7 @@ export default function Permits() {
                     aria-label={'Attach document to ' + i.title}
                     type="file"
                     accept="application/pdf,image/jpeg,image/png"
-                    className="block w-full max-w-[200px] text-xs text-slate-500 file:mr-2 file:rounded-lg file:border-0 file:bg-slate-100 file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-navy hover:file:bg-slate-200"
+                    className="file-input max-w-[210px]"
                     onChange={e => upload(i._id, e.target)}
                   />
                 </td>
