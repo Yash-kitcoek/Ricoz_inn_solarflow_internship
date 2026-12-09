@@ -1,12 +1,15 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
 import { SunLogo, ErrorText } from '@/components/ui'
 
 export default function Login() {
-  const { login, loading } = useAuth()
+  const { user, login, loading } = useAuth()
   const router = useRouter()
+  useEffect(() => {
+    if (!loading && user) router.replace('/')
+  }, [loading, user, router])
   const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
