@@ -5,7 +5,7 @@ import { Bell, Mail } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
 import { api } from '@/lib/api'
 import { useLoad } from '@/lib/hooks'
-import { ErrorText } from './ui'
+import { ErrorText, Spinner } from './ui'
 
 export default function NotificationBell() {
   const { data, error, loading, reload } = useLoad(() => api('/notifications'))
@@ -93,7 +93,7 @@ export default function NotificationBell() {
             <ErrorText>{failure || error}</ErrorText>
             <div className="max-h-72 space-y-1.5 overflow-y-auto">
               {loading && !rows.length ? (
-                <p className="py-4 text-center text-xs text-slate-500">Loading…</p>
+                <p role="status" className="flex items-center justify-center gap-2 py-4 text-xs text-slate-500"><Spinner size={14} className="text-solar" /> Loading…</p>
               ) : !rows.length && !error ? (
                 <p className="py-4 text-center text-xs text-slate-500">No reminders yet.</p>
               ) : (

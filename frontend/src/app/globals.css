@@ -56,3 +56,13 @@
     @apply block w-full text-xs text-slate-500 file:mr-2.5 file:cursor-pointer file:rounded-lg file:border file:border-slate-200 file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-navy file:shadow-sm hover:file:bg-slate-50;
   }
 }
+
+/* Smooth anchor scrolling and scroll-reveal; both switch off for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  [data-reveal] { opacity: 0; transform: translateY(18px); transition: opacity .7s cubic-bezier(.16,1,.3,1), transform .7s cubic-bezier(.16,1,.3,1); }
+  [data-reveal].is-visible { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise { animation: none; }
+}

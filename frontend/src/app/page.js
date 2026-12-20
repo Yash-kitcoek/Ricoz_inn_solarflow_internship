@@ -1,4 +1,5 @@
 'use client'
+import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import {
   ArrowRight, ShieldCheck, Zap, HardHat, Wallet, Layers, ClipboardList, UserRound, ScrollText,
@@ -82,13 +83,38 @@ function ProductPreview() {
   )
 }
 
+// Fades [data-reveal] elements in once as they scroll into view.
+function useScrollEffects(bar) {
+  useEffect(() => {
+    const io = new IntersectionObserver(entries => entries.forEach(e => {
+      if (!e.isIntersecting) return
+      const el = e.target
+      io.unobserve(el)
+      el.classList.add('is-visible')
+      // Once shown, drop the slow reveal transition so hover effects stay snappy.
+      el.addEventListener('transitionend', () => { el.removeAttribute('data-reveal'); el.style.transitionDelay = '' }, { once: true })
+    }), { threshold: 0.12, rootMargin: '0px 0px -40px 0px' })
+    document.querySelectorAll('[data-reveal]').forEach(el => io.observe(el))
+    const onScroll = () => {
+      const max = document.documentElement.scrollHeight - innerHeight
+      if (bar.current) bar.current.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`
+    }
+    onScroll()
+    addEventListener('scroll', onScroll, { passive: true })
+    return () => { io.disconnect(); removeEventListener('scroll', onScroll) }
+  }, [bar])
+}
+
 export default function Landing() {
   const { user } = useAuth()
+  const bar = useRef(null)
+  useScrollEffects(bar)
   const primary = user ? { href: '/dashboard', label: 'Open dashboard' } : { href: '/login', label: 'Sign in' }
 
   return (
     <div className="min-h-screen bg-white text-navy">
-      <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/80 backdrop-blur-md">
+        <div ref={bar} aria-hidden="true" className="absolute bottom-0 left-0 h-0.5 w-full origin-left scale-x-0 bg-gradient-to-r from-solar to-amber" />
         <nav className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3" aria-label="Main">
           <Link href="/" className="flex items-center gap-2"><SunLogo size={28} /><span className="text-lg font-bold tracking-tight">SolarFlow <span className="text-amber">OS</span></span></Link>
           <div className="hidden items-center gap-7 text-sm font-medium text-slate-600 md:flex">
@@ -105,7 +131,7 @@ export default function Landing() {
         <section className="relative overflow-hidden bg-gradient-to-b from-[#F3F7FC] to-white">
           <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-amber/20 blur-3xl" aria-hidden="true" />
           <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 md:py-24 lg:grid-cols-2">
-            <div>
+            <div className="animate-rise">
               <span className="inline-flex items-center gap-2 rounded-full border border-amber/40 bg-amber/10 px-3 py-1 text-xs font-semibold text-amber-800">
                 <SunLogo size={14} /> Operations platform for solar installers
               </span>
@@ -125,19 +151,19 @@ export default function Landing() {
                 ))}
               </ul>
             </div>
-            <ProductPreview />
+            <div className="animate-rise [animation-delay:180ms]"><ProductPreview /></div>
           </div>
         </section>
 
         <section id="features" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
-          <div className="mx-auto max-w-2xl text-center">
+          <div data-reveal className="mx-auto max-w-2xl text-center">
             <p className="text-sm font-semibold uppercase tracking-wider text-solar">Features</p>
             <h2 className="mt-2 !text-3xl font-bold tracking-tight">One place for the work that delays installations</h2>
             <p className="mt-3 text-slate-600">Each module follows the real sequence of a rooftop or commercial project, so nothing moves forward without the evidence it needs.</p>
           </div>
           <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {FEATURES.map(([Icon, title, text]) => (
-              <div key={title} className="card transition hover:-translate-y-0.5 hover:shadow-card-hover">
+            {FEATURES.map(([Icon, title, text], i) => (
+              <div key={title} data-reveal style={{ transitionDelay: (i % 4) * 70 + 'ms' }} className="card transition hover:-translate-y-0.5 hover:shadow-card-hover">
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-solar"><Icon size={20} /></span>
                 <h3 className="mt-4 !text-base">{title}</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{text}</p>
@@ -148,13 +174,13 @@ export default function Landing() {
 
         <section id="how" className="scroll-mt-20 bg-navy py-20 text-white">
           <div className="mx-auto max-w-6xl px-5">
-            <div className="max-w-2xl">
+            <div data-reveal className="max-w-2xl">
               <p className="text-sm font-semibold uppercase tracking-wider text-amber">How it works</p>
               <h2 className="mt-2 !text-3xl font-bold tracking-tight !text-white">Four stages, one shared record</h2>
             </div>
             <ol className="mt-12 grid gap-6 md:grid-cols-4">
               {STEPS.map(([Icon, title, text], i) => (
-                <li key={title} className="relative rounded-2xl border border-white/10 bg-white/5 p-5">
+                <li key={title} data-reveal style={{ transitionDelay: i * 90 + 'ms' }} className="relative rounded-2xl border border-white/10 bg-white/5 p-5">
                   <span className="text-xs font-bold text-amber">STEP {i + 1}</span>
                   <Icon size={24} className="mt-3 text-amber" />
                   <h3 className="mt-3 !text-base !text-white">{title}</h3>
@@ -167,14 +193,14 @@ export default function Landing() {
 
         <section id="roles" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20">
           <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
-            <div>
+            <div data-reveal>
               <p className="text-sm font-semibold uppercase tracking-wider text-solar">Who it’s for</p>
               <h2 className="mt-2 !text-3xl font-bold tracking-tight">Everyone sees exactly their part</h2>
               <p className="mt-3 text-slate-600">Six roles share one system. The server checks every request, so a contractor never sees another company’s payments and a customer only sees their own roof.</p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              {ROLES.map(([role, scope]) => (
-                <div key={role} className="rounded-xl border border-slate-200 p-4">
+              {ROLES.map(([role, scope], i) => (
+                <div key={role} data-reveal style={{ transitionDelay: (i % 2) * 70 + 'ms' }} className="rounded-xl border border-slate-200 p-4 transition-colors hover:border-solar/40">
                   <p className="font-semibold">{role}</p>
                   <p className="mt-1 text-sm text-slate-600">{scope}</p>
                 </div>
@@ -185,7 +211,7 @@ export default function Landing() {
 
         <section id="security" className="scroll-mt-20 bg-[#F3F7FC] py-20">
           <div className="mx-auto max-w-6xl px-5">
-            <div className="mx-auto max-w-2xl text-center">
+            <div data-reveal className="mx-auto max-w-2xl text-center">
               <p className="text-sm font-semibold uppercase tracking-wider text-solar">Security</p>
               <h2 className="mt-2 !text-3xl font-bold tracking-tight">Built for money and documents</h2>
             </div>
@@ -194,8 +220,8 @@ export default function Landing() {
                 [Lock, 'Approved accounts only', 'New sign-ups wait for an admin. Sessions use httpOnly cookies and end on deactivation or password reset.'],
                 [ShieldCheck, 'Separation of duties', 'The person who verifies a milestone cannot approve it, and payment needs a transaction reference.'],
                 [ScrollText, 'Encrypted & audited', 'Contractor bank and UPI details are encrypted at rest, and every action is written to the audit log.'],
-              ].map(([Icon, title, text]) => (
-                <div key={title} className="card">
+              ].map(([Icon, title, text], i) => (
+                <div key={title} data-reveal style={{ transitionDelay: i * 80 + 'ms' }} className="card">
                   <Icon size={22} className="text-solar" />
                   <h3 className="mt-3 !text-base">{title}</h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{text}</p>
@@ -206,7 +232,7 @@ export default function Landing() {
         </section>
 
         <section className="mx-auto max-w-6xl px-5 py-20">
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B2A55] to-[#1D5FB0] px-8 py-14 text-center text-white">
+          <div data-reveal className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B2A55] to-[#1D5FB0] px-8 py-14 text-center text-white">
             <div className="absolute -right-10 -top-10 hidden h-48 w-48 rounded-full bg-amber/90 sm:block" aria-hidden="true" />
             <h2 className="relative !text-3xl font-bold tracking-tight !text-white">Get your next installation moving</h2>
             <p className="relative mx-auto mt-3 max-w-xl text-blue-100">Sign in to your workspace, or ask your administrator for an account.</p>

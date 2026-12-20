@@ -62,9 +62,21 @@ export const Empty = ({ children }) => (
 
 export const EmptyState = Empty
 
-export const Loading = ({ label = 'Loading…' }) => (
-  <div className="flex items-center gap-2.5 p-6 text-sm text-slate-500">
-    <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-solar" />
+// Small inline spinner for buttons and compact areas; inherits the text colour.
+export const Spinner = ({ size = 16, className = '' }) => (
+  <span
+    aria-hidden="true"
+    style={{ width: size, height: size }}
+    className={`inline-block shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:[animation-duration:2.5s] ${className}`}
+  />
+)
+
+export const Loading = ({ label = 'Loading…', className = 'py-16' }) => (
+  <div role="status" aria-live="polite" className={`flex flex-col items-center justify-center gap-3 text-sm font-medium text-slate-500 ${className}`}>
+    <span className="relative flex h-12 w-12 items-center justify-center">
+      <span className="absolute inset-0 animate-spin rounded-full border-[3px] border-slate-200 border-t-solar motion-reduce:[animation-duration:2.5s]" />
+      <SunLogo size={22} />
+    </span>
     <span>{label}</span>
   </div>
 )

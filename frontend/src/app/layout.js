@@ -1,5 +1,6 @@
 import './globals.css'
 import { AuthProvider } from '@/lib/auth'
+import RouteProgress from '@/components/RouteProgress'
 
 export const metadata = {
   title: 'SolarFlow OS',
@@ -17,6 +18,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body>
+        <RouteProgress />
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

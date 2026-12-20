@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { Menu, LogOut, Calendar, X } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
 import { NAV, canSee } from '@/lib/nav'
-import { SunLogo } from './ui'
+import { SunLogo, Loading } from './ui'
 import NotificationBell from './NotificationBell'
 
 function initials(name) {
@@ -39,10 +39,7 @@ export default function Shell({ children }) {
   if (loading || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F3F7FC]">
-        <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-medium text-navy shadow-card">
-          <SunLogo size={24} />
-          <span>Loading SolarFlow OS…</span>
-        </div>
+        <Loading label="Loading SolarFlow OS…" className="animate-rise rounded-2xl border border-slate-200 bg-white px-10 py-8 shadow-card" />
       </div>
     )
   }
@@ -173,6 +170,8 @@ export default function Shell({ children }) {
         <main className="flex-1 overflow-y-auto px-4 py-5 md:px-6 md:py-6">
           <div className="mx-auto flex min-h-full max-w-7xl flex-col">
             <div className="flex-1">
+              {/* key restarts the entrance animation on every route change */}
+              <div key={path} className="animate-rise">
               {canSee(user.role, path) ? (
                 children
               ) : (
@@ -183,6 +182,7 @@ export default function Shell({ children }) {
                   </p>
                 </div>
               )}
+              </div>
             </div>
             <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-4 text-xs text-slate-400">
               <span>SolarFlow OS · Powering a Sustainable Tomorrow</span>
