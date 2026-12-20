@@ -35,8 +35,11 @@ jobs:
           echo "::add-mask::$secret"
           echo "S3_ACCESS_KEY=$key" >> "$GITHUB_ENV"
           echo "S3_SECRET_KEY=$secret" >> "$GITHUB_ENV"
-          docker run -d --name test-s3 -p 127.0.0.1:9000:9000 -e MINIO_ROOT_USER="$key" -e MINIO_ROOT_PASSWORD="$secret" quay.io/minio/minio server /data
-          curl -fsS --retry 20 --retry-connrefused http://127.0.0.1:9000/minio/health/ready
+          # MinIO no longer publishes public images (quay.io returns 401), so CI uses RustFS, an S3-compatible server.
+          docker run -d --name test-s3 -p 127.0.0.1:9000:9000 -e RUSTFS_ACCESS_KEY="$key" -e RUSTFS_SECRET_KEY="$secret" rustfs/rustfs:latest /data
+          # Any HTTP answer (an unauthenticated S3 request returns 403) means the server is accepting requests.
+          for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:9000/ && exit 0; sleep 2; done
+          docker logs test-s3; exit 1
       - working-directory: backend
         run: |
           node --input-type=module -e "import {Client} from 'minio'; const c=new Client({endPoint:'127.0.0.1',port:9000,useSSL:false,accessKey:process.env.S3_ACCESS_KEY,secretKey:process.env.S3_SECRET_KEY}); await c.makeBucket(process.env.S3_BUCKET,'us-east-1')"
