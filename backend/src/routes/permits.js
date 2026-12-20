@@ -15,6 +15,7 @@ import { validate } from '../middleware/validate.js'
 import { idParams, oid } from '../utils/schemas.js'
 import { accessibleProjectIds, assertProject, scopeFilter } from '../services/access.js'
 import { AppError, asyncHandler } from '../utils/AppError.js'
+import { notifyProjectCustomer } from '../services/customerNotifications.js'
 const r = Router(); r.use(authenticate, authorize('admin', 'project_manager', 'engineer'))
 const view = i => ({ ...i.toObject(), overdue: !!i.dueDate && i.dueDate < new Date().setUTCHours(0, 0, 0, 0) && i.status !== 'Approved' })
 r.get('/', validate(z.object({ project: oid.optional() }), 'query'), asyncHandler(async (req, res) => {
@@ -39,8 +40,10 @@ r.patch('/:id', validate(idParams, 'params'), validate(z.object({ assignee: oid.
   const { status, reason } = req.body
   if ((status === 'Rejected' || status === 'Blocked') && !reason) throw new AppError(400, `A reason is required when marking an item ${status}`)
   Object.assign(i, req.body); if (status === 'Approved') i.approvedOn = new Date(); if (status && status !== 'Rejected' && status !== 'Blocked') i.reason = undefined
+  const statusChanged = status && i.isModified('status')
   await i.save()
   await record(req.user, i.project, status ? `permit item ${status}` : 'updated permit item', i.title)
+  if (statusChanged) await notifyProjectCustomer(i.project, { title: 'Permit update', message: `Permit "${i.title}" is now ${status}.`, dedupeKey: `permit:${i._id}:${i.updatedAt.getTime()}` })
   if (status === 'Approved') await progressPermitting(req.user, i.project)
   res.json({ item: view(i) })
 }))

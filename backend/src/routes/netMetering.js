@@ -13,6 +13,7 @@ import { idParams, oid } from '../utils/schemas.js'
 import { accessibleProjectIds, assertProject, scopeFilter } from '../services/access.js'
 import { NM_STATUSES, diagnose, readLimits, scorecard } from '../services/stuck.js'
 import { AppError, asyncHandler } from '../utils/AppError.js'
+import { notifyProjectCustomer } from '../services/customerNotifications.js'
 const r = Router(); r.use(authenticate, authorize('admin', 'project_manager', 'engineer'))
 const view = (a, limits) => ({ ...a.toObject(), checklist: checklist(a), diagnosis: diagnose(a.status, a.statusChangedAt, Date.now(), limits) })
 const optionalDate = z.string().min(1).pipe(z.coerce.date()).nullable().optional()
@@ -56,6 +57,7 @@ r.patch('/:id/status', validate(idParams, 'params'), validate(z.object({ status:
   if (transition(a, req.body.status, req.body.rejectionReason, req.user)) {
     await saveApplication(a)
     await record(req.user, a.project, `net-metering ${a.status}`, a.rejectionReason || a.utility)
+    await notifyProjectCustomer(a.project, { title: 'Net-metering update', message: `Net-metering status changed to ${a.status}.`, dedupeKey: `net-metering:${a._id}:${a.status}:${a.history.length}` })
   }
   res.json({ application: view(a, await readLimits()) })
 }))

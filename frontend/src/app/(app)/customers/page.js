@@ -51,7 +51,6 @@ export default function Customers() {
     setSaving(true)
     try {
       const form = Object.fromEntries(new FormData(event.currentTarget))
-      if (!form.password) delete form.password
       await api(`/users/${customer.id}`, { method: 'PATCH', body: form })
       setSuccess('Customer account updated.')
       await reload()
@@ -158,7 +157,6 @@ export default function Customers() {
                         <form className="min-w-56 space-y-2" onSubmit={event => updateCustomer(event, customer)}>
                           <input className="input" name="name" aria-label={`Name for ${customer.email}`} defaultValue={customer.name} minLength={2} maxLength={100} required />
                           <input className="input" name="email" aria-label={`Email for ${customer.name}`} type="email" defaultValue={customer.email} maxLength={200} required />
-                          <input className="input" name="password" aria-label={`Reset password for ${customer.name}`} type="password" minLength={8} maxLength={72} placeholder="New password (optional)" autoComplete="new-password" />
                           <button className="btn-ghost !px-3 !py-1.5 text-xs" disabled={saving}>
                             Save customer
                           </button>

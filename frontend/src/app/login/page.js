@@ -8,15 +8,16 @@ export default function Login() {
   const { user, login, loading } = useAuth()
   const router = useRouter()
   useEffect(() => {
-    if (!loading && user) router.replace('/')
+    if (!loading && user) router.replace('/dashboard')
   }, [loading, user, router])
   const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
   
   // Demo credentials for quick access (admin login)
-  const DEMO_EMAIL = 'admin@example.com'
-  const DEMO_PASSWORD = 'ChangeMe-123'
+  // Real backend: set NEXT_PUBLIC_DEMO_* to the seeded demo account. Frontend-only deploys fall back to the in-memory demo API, which accepts these.
+  const DEMO_EMAIL = process.env.NEXT_PUBLIC_DEMO_EMAIL || 'admin@example.com'
+  const DEMO_PASSWORD = process.env.NEXT_PUBLIC_DEMO_PASSWORD || 'ChangeMe-123'
 
   const set = key => event => setForm({ ...form, [key]: event.target.value })
   async function signIn(email, password) {
@@ -24,7 +25,7 @@ export default function Login() {
     setBusy(true)
     try {
       await login(email, password)
-      router.replace('/')
+      router.replace('/dashboard')
     } catch (err) {
       setError(err.message)
     } finally {

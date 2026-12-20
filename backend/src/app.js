@@ -21,6 +21,9 @@ import netMetering from './routes/netMetering.js'
 import contractors from './routes/contractors.js'
 import milestones from './routes/milestones.js'
 import dashboard from './routes/dashboard.js'
+import tasks from './routes/tasks.js'
+import customer from './routes/customer.js'
+import supportRequests from './routes/supportRequests.js'
 import payouts, { callback as payoutCallback } from './routes/payouts.js'
 validateDeployment(env, process.env)
 const app = express()
@@ -52,6 +55,9 @@ app.use('/api/audit', audit)
 app.use('/api/reports', reports)
 app.use('/api/designs', designs)
 app.use('/api/design-shares', designShares)
+app.use('/api/tasks', tasks)
+app.use('/api/customer', customer)
+app.use('/api/support-requests', supportRequests)
 app.use(notFound, errorHandler)
 export default app
 

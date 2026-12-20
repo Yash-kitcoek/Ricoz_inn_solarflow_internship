@@ -29,6 +29,13 @@ export default function Shell({ children }) {
 
   useEffect(() => setOpen(false), [path])
 
+  // Customers only have the portal; staff never land on it.
+  useEffect(() => {
+    if (loading || !user) return
+    if (user.role === 'customer' && path !== '/customer') router.replace('/customer')
+    else if (user.role !== 'customer' && path === '/customer') router.replace('/dashboard')
+  }, [loading, user, path, router])
+
   if (loading || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F3F7FC]">
@@ -62,7 +69,7 @@ export default function Shell({ children }) {
         }`}
       >
         <div className="flex shrink-0 items-center justify-between px-5 py-4">
-          <Link href="/" className="flex items-center gap-2.5 text-white">
+          <Link href="/dashboard" className="flex items-center gap-2.5 text-white">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15">
               <SunLogo size={24} />
             </span>
@@ -81,7 +88,7 @@ export default function Shell({ children }) {
 
         <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-1">
           {NAV.filter(n => n.roles.includes(user.role)).map(n => {
-            const on = n.href === '/' ? path === '/' : path.startsWith(n.href)
+            const on = path.startsWith(n.href)
             const Icon = n.icon
             return (
               <Link

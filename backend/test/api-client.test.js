@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
 const source = await readFile(new URL('../../frontend/src/lib/api.js', import.meta.url))
-const { api } = await import('data:text/javascript;base64,' + source.toString('base64'))
+// The demo fallback module is swapped for a stub so the client can load from a data URL.
+const stubbed = source.toString().replace("from './demoApi'", `from 'data:text/javascript,export const handleDemoRequest = async path => ({ demo: path })'`)
+const { api, isDemoMode } = await import('data:text/javascript;base64,' + Buffer.from(stubbed).toString('base64'))
 
 test('client sends JSON and browser-managed multipart to the same-origin proxy', async t => {
   const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ ok: true }))
@@ -21,11 +23,12 @@ test('client sends JSON and browser-managed multipart to the same-origin proxy',
   assert.equal(multipart.body, form)
 })
 
-test('client preserves API errors and handles non-JSON proxy failures', async t => {
+test('client preserves API errors and falls back to demo data when no backend answers', async t => {
   const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ error: 'Pending approval' }, { status: 403 }))
   await assert.rejects(api('/auth/login'), { message: 'Pending approval', status: 403 })
   fetch.mock.mockImplementation(async () => new Response('Bad gateway', { status: 502 }))
-  await assert.rejects(api('/projects'), { message: 'Request failed (502)', status: 502 })
+  assert.deepEqual(await api('/projects'), { demo: '/projects' })
+  assert.equal(isDemoMode(), true)
 })
 
 test('proxy forwards every API path to the configured backend or local default', async () => {
