@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { env } from '../config/env.js'
 import User, { ROLES } from '../models/User.js'
 import Contractor from '../models/Contractor.js'
+import Project from '../models/Project.js'
 import { digest } from '../services/accounts.js'
 import { record } from '../models/ActivityLog.js'
 import { authenticate, authorize } from '../middleware/auth.js'
@@ -42,9 +43,12 @@ r.post('/demo', limiter, validate(z.object({ role: z.enum(DEMO_ROLES) }).strict(
   const user = await User.findOneAndUpdate({ email }, { $setOnInsert: {
     name: 'Demo ' + role.replace('_', ' ').replace(/\b\w/g, c => c.toUpperCase()), email, role, approved: true,
     passwordHash: await bcrypt.hash(randomBytes(32).toString('hex'), 12),   // unknowable: these accounts only open through this route
-    contractor: role === 'contractor' ? (await Contractor.findOne().sort({ createdAt: 1 }))?._id ?? null : null
+    contractor: role === 'contractor' ? (await Contractor.findOne().sort({ createdAt: 1, _id: 1 }))?._id ?? null : null
   } }, { upsert: true, new: true })
   if (user.role !== role || !user.approved || user.active === false) throw new AppError(403, 'This demo account was changed by an admin')
+  // Managers and engineers only see assigned projects, so the demo ones take every project nobody owns yet.
+  const field = { project_manager: 'projectManager', engineer: 'engineer' }[role]
+  if (field) await Project.updateMany({ [field]: null }, { [field]: user._id })
   startSession(res, user)
 }))
 r.post('/logout', (req, res) => res.clearCookie('token', { ...cookieOpts, maxAge: undefined }).json({ ok: true }))
