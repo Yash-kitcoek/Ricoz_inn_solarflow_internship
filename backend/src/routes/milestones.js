@@ -17,6 +17,7 @@ import { looksLikeImage } from '../utils/image.js'
 import { accessibleProjectIds, assertProject, scopeFilter } from '../services/access.js'
 import { KINDS, MS_STATUSES, checkTransition, missingEvidence } from '../services/milestoneRules.js'
 import { AppError, asyncHandler } from '../utils/AppError.js'
+import { notifyProjectCustomer } from '../services/customerNotifications.js'
 const r = Router(); r.use(authenticate, authorize('admin', 'project_manager', 'finance', 'contractor'))
 const dto = m => ({ id: m._id, project: m.project, contractor: m.contractor, description: m.description, amount: m.amount, dueDate: m.dueDate, status: m.status, requiredEvidence: m.requiredEvidence,
   evidence: m.evidence.map(e => ({ id: e._id, kind: e.kind, lat: e.lat, lng: e.lng, takenAt: e.takenAt, hasLocation: Number.isFinite(e.lat) && Number.isFinite(e.lng) })), missingEvidence: missingEvidence(m),
@@ -112,7 +113,9 @@ r.post('/:id/transition', validate(idParams, 'params'), validate(z.object({ to: 
   if (to === 'approved_for_payment') set.breakdown = await confirmedBreakdown(m, req.body.policy)
   const u = await Milestone.findOneAndUpdate({ _id: m._id, status: m.status }, { $set: set, $push: { payoutHistory: audit(req.user, to, notes || m.description) } }, { new: true })
   if (!u) throw new AppError(409, 'This milestone was just changed by someone else. Reload and try again.')
-  await record(req.user, u.project, `milestone ${to.replace(/_/g, ' ')}`, u.description); res.json({ milestone: dto(u) })
+  await record(req.user, u.project, `milestone ${to.replace(/_/g, ' ')}`, u.description)
+  await notifyProjectCustomer(u.project, { title: 'Milestone update', message: `Milestone "${u.description}" is now ${to.replace(/_/g, ' ')}.`, dedupeKey: `milestone:${u._id}:${u.updatedAt.getTime()}` })
+  res.json({ milestone: dto(u) })
 }))
 r.post('/:id/release', finance, validate(idParams, 'params'), validate(z.object({ key: z.string().uuid(), retryOf: z.string().uuid().optional() }).strict()), asyncHandler(async (req, res) => {
   const m = await load(req)

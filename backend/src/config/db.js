@@ -10,4 +10,7 @@ export async function connectDb() {
   mongoose.set('strictQuery', true)
   await mongoose.connect(env.MONGODB_URI, { serverSelectionTimeoutMS: 5000 })
   console.log('MongoDB connected')
+  // Older databases have a non-partial reminder index that rejects task notifications; rebuild to match the schema.
+  const { default: Notification } = await import('../models/Notification.js')
+  await Notification.syncIndexes().catch(err => console.error('Notification index sync failed:', err.message))
 }

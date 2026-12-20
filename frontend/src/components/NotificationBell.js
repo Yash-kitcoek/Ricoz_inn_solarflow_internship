@@ -36,7 +36,7 @@ export default function NotificationBell() {
   }, [reload])
 
   const rows = data?.notifications || []
-  const unread = rows.filter(n => !n.readAt).length
+  const unread = data?.unreadCount ?? rows.filter(n => !n.readAt).length
 
   async function visit(n) {
     try {
@@ -44,7 +44,9 @@ export default function NotificationBell() {
       await reload()
       setOpen(false)
       setFailure('')
-      router.push(n.link)
+      // Task and customer notifications carry no link; send them to the page that owns the record.
+      const to = n.link || (n.task ? '/tasks' : user.role === 'customer' ? '/customer' : n.project?._id ? '/projects/' + n.project._id : null)
+      if (to) router.push(to)
     } catch (err) {
       setFailure(err.message)
     }
@@ -103,6 +105,7 @@ export default function NotificationBell() {
                       n.readAt ? 'border-slate-100 bg-slate-50/60 text-slate-600' : 'border-sky-200 bg-sky-50/70 font-medium text-navy'
                     }`}
                   >
+                    {n.title && <span className="block font-semibold">{n.title}</span>}
                     {n.message}
                   </button>
                 ))

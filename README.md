@@ -60,7 +60,7 @@ The browser only talks to Next.js; `/api/*` is proxied to Express (see `frontend
 Helmet sets response headers on the API. Credentialed CORS uses the exact frontend origins in `CLIENT_ORIGIN`. With `COOKIE_SAMESITE=none`, unsafe browser requests require an allowed Origin, including login. Signed payment callbacks authenticate independently. Multipart uploads and CSV exports are limited per IP per Express process to 90 and 30 requests respectively per 15 minutes. Authentication endpoints have their own limits.
 
 ## Not ported from the earlier Vite/Supabase prototype
-Tasks, Google sign-in, the Python AI helper, WhatsApp, weather, forecast, equipment registry, languages, offline mode. The data model leaves room for them; say which to bring over next.
+Google sign-in, the Python AI helper, WhatsApp, weather, forecast, equipment registry, languages, offline mode. The data model leaves room for them; say which to bring over next.
 
 ## Permit checklist automation
 
@@ -70,7 +70,7 @@ In **Permits & Approvals**, choose an approved admin or a permit staff member as
 
 The long-running Express server checks reminders at 08:00 UTC daily. An admin can run the same job immediately with `POST /api/notifications/run-reminders`. The assignee sees a bell notification for items due through the third upcoming UTC date and a separate reminder once overdue. Repeated runs preserve the existing reminder and its read state. A serverless deployment needs an external scheduler to invoke the trigger.
 
-To run the database-backed workflow test, set `TEST_MONGODB_URI` to a test MongoDB server and run `npm --prefix backend test`. The test creates and drops a uniquely named database.
+To run the database-backed workflow test, set `TEST_MONGODB_URI` to a test MongoDB server and run `npm --prefix backend test`. The test creates and drops a uniquely named database. The task/report and customer-portal suites also need `MONGODB_TEST_URI` and `MONGODB_CUSTOMER_TEST_URI` (full database URIs, e.g. `mongodb://127.0.0.1:27017/sf_features_test`).
 
 ## Design layouts
 
