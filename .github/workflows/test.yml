@@ -14,6 +14,9 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 20
     env:
       TEST_MONGODB_URI: mongodb://127.0.0.1:27017
+      # The task/report and customer-portal suites skip unless these point at a database.
+      MONGODB_TEST_URI: mongodb://127.0.0.1:27017/sf_features_test
+      MONGODB_CUSTOMER_TEST_URI: mongodb://127.0.0.1:27017/sf_customers_test
       S3_ENDPOINT: http://127.0.0.1:9000
       S3_BUCKET: solarflow-test
       S3_REGION: us-east-1
