@@ -2,6 +2,8 @@ FROM node:22-alpine
 
 WORKDIR /app
 ENV NODE_ENV=production
+# The sign-in page only offers demo role buttons, so the image enables them. Set DEMO_LOGIN=false at runtime to switch off.
+ENV DEMO_LOGIN=true
 
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
