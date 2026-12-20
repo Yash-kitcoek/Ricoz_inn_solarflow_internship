@@ -1,10 +1,12 @@
 import { Router } from 'express'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
+import { randomBytes } from 'node:crypto'
 import rateLimit from 'express-rate-limit'
 import { z } from 'zod'
 import { env } from '../config/env.js'
 import User, { ROLES } from '../models/User.js'
+import Contractor from '../models/Contractor.js'
 import { digest } from '../services/accounts.js'
 import { record } from '../models/ActivityLog.js'
 import { authenticate, authorize } from '../middleware/auth.js'
@@ -26,8 +28,24 @@ r.post('/login', limiter, validate(z.object({ email, password: z.string().min(1)
   if (!user || !ok) throw new AppError(401, 'Wrong email or password')
   if (user.active === false) throw new AppError(403, 'Account is inactive')
   if (!user.approved) throw new AppError(403, 'Your account is waiting for admin approval')
+  startSession(res, user)
+}))
+function startSession(res, user) {
   const token = jwt.sign({ sub: String(user._id), ver: user.sessionVersion ?? 0 }, env.JWT_SECRET, { expiresIn: `${env.SESSION_HOURS}h` })
   res.cookie('token', token, cookieOpts).json({ user: user.toSafe() })
+}
+// One-click demo accounts per staff role. Off unless DEMO_LOGIN=true: anyone who can reach the site gets that role.
+const DEMO_ROLES = ['admin', 'project_manager', 'engineer', 'contractor', 'finance']
+r.post('/demo', limiter, validate(z.object({ role: z.enum(DEMO_ROLES) }).strict()), asyncHandler(async (req, res) => {
+  if (process.env.DEMO_LOGIN !== 'true') throw new AppError(404, 'Demo sign-in is not enabled')
+  const { role } = req.body, email = `demo-${role.replace('_', '-')}@solarflow.demo`
+  const user = await User.findOneAndUpdate({ email }, { $setOnInsert: {
+    name: 'Demo ' + role.replace('_', ' ').replace(/\b\w/g, c => c.toUpperCase()), email, role, approved: true,
+    passwordHash: await bcrypt.hash(randomBytes(32).toString('hex'), 12),   // unknowable: these accounts only open through this route
+    contractor: role === 'contractor' ? (await Contractor.findOne().sort({ createdAt: 1 }))?._id ?? null : null
+  } }, { upsert: true, new: true })
+  if (user.role !== role || !user.approved || user.active === false) throw new AppError(403, 'This demo account was changed by an admin')
+  startSession(res, user)
 }))
 r.post('/logout', (req, res) => res.clearCookie('token', { ...cookieOpts, maxAge: undefined }).json({ ok: true }))
 r.get('/me', authenticate, authorize(...ROLES), (req, res) => res.json({ user: req.user.toSafe() }))

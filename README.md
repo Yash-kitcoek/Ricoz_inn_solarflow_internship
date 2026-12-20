@@ -126,6 +126,7 @@ Free-tier limits: Render sleeps after 15 idle minutes, so the first request can 
 | `RESEND_API_KEY`, `EMAIL_FROM` | Configure together to deliver new reminders through Resend using a verified sender. Omit both for in-app delivery only. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | First-admin seed inputs. Use an unused email and a unique password. |
 | `CONTRACTOR_ENCRYPTION_KEY`, `PAYOUT_WEBHOOK_SECRET` | Contractor encryption and optional signed payout reconciliation, described above. |
+| `DEMO_LOGIN` | Set to true for a public demo: the sign-in page's role buttons open one demo account per staff role, and an empty database gets sample data. Anyone who can reach the site gets that role. |
 | `ALLOW_LOCAL_UPLOADS` | Set to true to run production without S3. Files are stored on the local disk. |
 | `NEXT_PUBLIC_DEMO_FALLBACK` | Frontend only. True switches to the in-memory demo API when no backend answers. Leave unset with a real backend. |
 | `TEST_MONGODB_URI` | Isolated MongoDB server for integration tests. Use a separate test bucket when testing S3. |

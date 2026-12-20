@@ -315,7 +315,7 @@ export async function handleDemoRequest(path, { method = 'GET', body, form } = {
   const params = new URLSearchParams(queryStr)
   const m = method.toUpperCase()
 
-  if (pathname === '/auth/me' || pathname === '/auth/login') return { user: DEMO_ADMIN }
+  if (['/auth/me', '/auth/login', '/auth/demo'].includes(pathname)) return { user: DEMO_ADMIN }
   if (pathname === '/auth/logout') return { ok: true }
   if (pathname === '/auth/preferences' && m === 'PATCH') {
     DEMO_ADMIN.emailNotifications = !!body?.emailNotifications

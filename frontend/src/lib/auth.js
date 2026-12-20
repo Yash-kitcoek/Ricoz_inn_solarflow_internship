@@ -12,15 +12,7 @@ export function AuthProvider({ children }) {
       .catch(() => setUser(null))
       .finally(() => setLoading(false)) 
   }, [])
-  const login = useCallback(async (email, password) => { 
-    try {
-      const d = await api('/auth/login', { method: 'POST', body: { email, password } })
-      setUser(d.user)
-    } catch (err) {
-      // Re-throw to show error in UI
-      throw err
-    }
-  }, [])
+  const loginAs = useCallback(async role => setUser((await api('/auth/demo', { method: 'POST', body: { role } })).user), [])
   const logout = useCallback(async () => { 
     try {
       await api('/auth/logout', { method: 'POST' })
@@ -29,6 +21,6 @@ export function AuthProvider({ children }) {
     }
     setUser(null) 
   }, [])
-  return <Ctx.Provider value={{ user, loading, login, logout }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ user, loading, loginAs, logout }}>{children}</Ctx.Provider>
 }
 
