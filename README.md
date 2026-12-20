@@ -100,6 +100,15 @@ Admins can filter **Audit log** by project, actor, exact action and UTC date ran
 
 The dashboard links to role-scoped CSVs at `/api/reports/projects.csv`, `permits.csv` and `payments.csv`. Project access matches the project list. Permit reports are for project staff. Payment reports cover the manager's projects, the contractor's own company, or all projects for finance and admins. The detailed accounting CSV remains restricted to finance and admins.
 
+## Deploy: Render (backend) + Vercel (frontend)
+
+1. **Database:** create a free MongoDB Atlas cluster, a database user, and allow network access from `0.0.0.0/0` (Render's free tier has no fixed IPs). Copy the `mongodb+srv://…/solarflow` connection string.
+2. **Backend:** in Render choose **New → Blueprint**, pick this repo and branch. [render.yaml](render.yaml) creates `solarflow-backend`. Fill `MONGODB_URI`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CONTRACTOR_ENCRYPTION_KEY` (64 hex characters) and, for now, `CLIENT_ORIGIN=https://placeholder.invalid`. Each start seeds the admin and permit templates if missing. Check `https://<service>.onrender.com/api/health`.
+3. **Frontend:** in Vercel import the repo with Root Directory `frontend` and set `BACKEND_URL=https://<service>.onrender.com`. Do not set `NEXT_PUBLIC_DEMO_*` on a public deployment.
+4. Set Render's `CLIENT_ORIGIN` to the exact Vercel URL (no trailing slash). Render restarts the service.
+
+Free-tier limits: Render sleeps after 15 idle minutes, so the first request can take about a minute, and uploaded files are lost on restart because `ALLOW_LOCAL_UPLOADS=true` uses the ephemeral disk. Configure the `S3_*` variables (for example Cloudflare R2) for durable files.
+
 ## Deployment environment
 
 | Variable | Purpose |
@@ -117,6 +126,8 @@ The dashboard links to role-scoped CSVs at `/api/reports/projects.csv`, `permits
 | `RESEND_API_KEY`, `EMAIL_FROM` | Configure together to deliver new reminders through Resend using a verified sender. Omit both for in-app delivery only. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | First-admin seed inputs. Use an unused email and a unique password. |
 | `CONTRACTOR_ENCRYPTION_KEY`, `PAYOUT_WEBHOOK_SECRET` | Contractor encryption and optional signed payout reconciliation, described above. |
+| `ALLOW_LOCAL_UPLOADS` | Set to true to run production without S3. Files are stored on the local disk. |
+| `NEXT_PUBLIC_DEMO_FALLBACK` | Frontend only. True switches to the in-memory demo API when no backend answers. Leave unset with a real backend. |
 | `TEST_MONGODB_URI` | Isolated MongoDB server for integration tests. Use a separate test bucket when testing S3. |
 
 ## Production checklist

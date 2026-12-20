@@ -40,11 +40,11 @@ Your frontend is ready to deploy and will show:
    Install Command: npm install (default)
    ```
 
-4. **Environment Variables** (Optional for now)
+4. **Environment Variables**
    ```
-   BACKEND_URL=https://placeholder.com
+   NEXT_PUBLIC_DEMO_FALLBACK=true
    ```
-   (You can skip this or use a placeholder)
+   Required: without it the app shows connection errors instead of the in-memory demo data. Never set it on a deployment that has a real backend.
 
 5. **Deploy**
    - Click "Deploy"

@@ -1,0 +1,34 @@
+# Render Blueprint for the SolarFlow backend (Express + MongoDB Atlas).
+# Render dashboard → New → Blueprint → pick this repo and branch, then fill the values marked sync: false.
+services:
+  - type: web
+    name: solarflow-backend
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm ci
+    # Seeding is idempotent: it creates the admin and permit templates only when missing.
+    startCommand: node src/seed.js && node src/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "20"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      # shortcut: uploads live on Render's ephemeral disk and vanish on restart/redeploy; configure S3_* (e.g. Cloudflare R2) for real file storage.
+      - key: ALLOW_LOCAL_UPLOADS
+        value: "true"
+      - key: MONGODB_URI
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: CONTRACTOR_ENCRYPTION_KEY
+        sync: false

@@ -23,12 +23,19 @@ test('client sends JSON and browser-managed multipart to the same-origin proxy',
   assert.equal(multipart.body, form)
 })
 
-test('client preserves API errors and falls back to demo data when no backend answers', async t => {
+test('client preserves API errors and only falls back to demo data when opted in', async t => {
   const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ error: 'Pending approval' }, { status: 403 }))
   await assert.rejects(api('/auth/login'), { message: 'Pending approval', status: 403 })
   fetch.mock.mockImplementation(async () => new Response('Bad gateway', { status: 502 }))
-  assert.deepEqual(await api('/projects'), { demo: '/projects' })
-  assert.equal(isDemoMode(), true)
+  // A real deployment surfaces backend outages instead of swapping to fake data.
+  await assert.rejects(api('/projects'), { message: 'Request failed (502)', status: 502 })
+  assert.equal(isDemoMode(), false)
+  // Frontend-only deployments opt in to the in-memory demo API.
+  process.env.NEXT_PUBLIC_DEMO_FALLBACK = 'true'
+  try {
+    assert.deepEqual(await api('/projects'), { demo: '/projects' })
+    assert.equal(isDemoMode(), true)
+  } finally { delete process.env.NEXT_PUBLIC_DEMO_FALLBACK }
 })
 
 test('proxy forwards every API path to the configured backend or local default', async () => {

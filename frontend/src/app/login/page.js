@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/lib/auth'
-import { SunLogo, ErrorText } from '@/components/ui'
+import { SunLogo, ErrorText, Spinner } from '@/components/ui'
 
 export default function Login() {
   const { user, login, loading } = useAuth()
@@ -18,6 +18,7 @@ export default function Login() {
   // Real backend: set NEXT_PUBLIC_DEMO_* to the seeded demo account. Frontend-only deploys fall back to the in-memory demo API, which accepts these.
   const DEMO_EMAIL = process.env.NEXT_PUBLIC_DEMO_EMAIL || 'admin@example.com'
   const DEMO_PASSWORD = process.env.NEXT_PUBLIC_DEMO_PASSWORD || 'ChangeMe-123'
+  const showDemo = Boolean(process.env.NEXT_PUBLIC_DEMO_EMAIL) || process.env.NEXT_PUBLIC_DEMO_FALLBACK === 'true'
 
   const set = key => event => setForm({ ...form, [key]: event.target.value })
   async function signIn(email, password) {
@@ -46,7 +47,8 @@ export default function Login() {
     <div className="flex items-center justify-center p-6"><form onSubmit={submit} className="w-full max-w-sm space-y-3"><div className="flex items-center gap-2"><SunLogo size={34} /><span className="text-2xl font-bold">SolarFlow <span className="text-amber">OS</span></span></div>
       <p className="text-sm text-slate-500">Sign in to continue</p>
       
-      {/* Quick Demo Login Button */}
+      {/* Quick demo login: only when demo credentials or the in-memory demo API are configured */}
+      {showDemo && <>
       <div className="rounded-lg border-2 border-amber bg-gradient-to-r from-amber/10 to-amber-600/10 p-4">
         <div className="flex items-center gap-2 mb-2">
           <span className="text-2xl">⚡</span>
@@ -54,7 +56,7 @@ export default function Login() {
         </div>
         <p className="text-sm text-slate-700 mb-3">Instant admin login for demonstration</p>
         <button type="button" className="btn w-full bg-gradient-to-r from-amber to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-semibold shadow-lg" onClick={demoLogin} disabled={busy || loading}>
-          {busy ? 'Signing in...' : '🔑 Demo Login as Admin'}
+          {busy ? <><Spinner /> Signing in…</> : '🔑 Demo Login as Admin'}
         </button>
       </div>
 
@@ -66,11 +68,12 @@ export default function Login() {
           <span className="px-2 bg-white text-slate-500">Or sign in manually</span>
         </div>
       </div>
+      </>}
 
       <label className="block text-sm">Email<input className="input mt-1" type="email" autoComplete="email" value={form.email} onChange={set('email')} required /></label>
       <label className="block text-sm">Password<input className="input mt-1" type="password" autoComplete="current-password" value={form.password} onChange={set('password')} required /></label>
       <ErrorText>{error}</ErrorText>
-      <button className="btn w-full" disabled={busy || loading}>{busy ? 'Please wait...' : 'Sign in'}</button>
+      <button className="btn w-full" disabled={busy || loading}>{busy ? <><Spinner /> Signing in…</> : 'Sign in'}</button>
     </form></div></div>
 }
 
